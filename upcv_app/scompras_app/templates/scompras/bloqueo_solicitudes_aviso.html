@@ -1,0 +1,16 @@
+{% extends 'scompras/base.html' %}
+
+{% block title %}Creación de solicitudes suspendida{% endblock %}
+
+{% block content %}
+<div class="page-body">
+  <div class="container-fluid py-3">
+    <div class="alert alert-warning" role="alert">
+      <h1 class="h4 alert-heading">Creación de solicitudes suspendida</h1>
+      <p>{{ bloqueo.aviso|linebreaksbr }}</p>
+      <p class="mb-0">Periodo de bloqueo: del <strong>{{ bloqueo.fecha_inicio|date:"d/m/Y" }}</strong> al <strong>{{ bloqueo.fecha_fin|date:"d/m/Y" }}</strong>, ambos inclusive.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="{% url 'scompras:dashboard_usuario' %}">Volver al dashboard</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'scompras/base.html' %}
+
+{% block title %}Bloqueo de solicitudes de compra{% endblock %}
+
+{% block content %}
+<div class="page-body">
+  <div class="container-fluid py-3">
+    <h1 class="h4 mb-3">Bloqueo de solicitudes de compra</h1>
+    {% for mensaje in messages %}<div class="alert alert-success" role="status">{{ mensaje }}</div>{% endfor %}
+    <div class="card">
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <p>El grupo <strong>scompras</strong> no podrá crear solicitudes durante el periodo seleccionado. Se incluyen las dos fechas.</p>
+          {{ form.non_field_errors }}
+          <div class="row g-3 mb-3">
+            {% for campo in form %}
+              <div class="{% if campo.name == 'aviso' %}col-12{% else %}col-md-4{% endif %}">
+                <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}
+                <div class="text-danger">{{ campo.errors }}</div>
+              </div>
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn btn-primary">Guardar bloqueo</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5">Periodos registrados</h2>
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead><tr><th scope="col">Desde</th><th scope="col">Hasta</th><th scope="col">Aviso</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
+            <tbody>
+              {% for bloqueo in pagina %}
+                <tr>
+                  <td>{{ bloqueo.fecha_inicio|date:"d/m/Y" }}</td>
+                  <td>{{ bloqueo.fecha_fin|date:"d/m/Y" }}</td>
+                  <td class="text-break">{{ bloqueo.aviso|linebreaksbr }}</td>
+                  <td>{% if bloqueo.cancelado %}Cancelado{% elif bloqueo.fecha_fin < hoy %}Finalizado{% elif bloqueo.fecha_inicio > hoy %}Programado{% else %}Vigente{% endif %}</td>
+                  <td>
+                    {% if not bloqueo.cancelado and bloqueo.fecha_fin >= hoy %}
+                      <form method="post" action="{% url 'scompras:bloqueo_solicitudes_cancelar' bloqueo.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar bloqueo</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5">No hay bloqueos registrados.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include 'scompras/avisos/pagina.html' %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

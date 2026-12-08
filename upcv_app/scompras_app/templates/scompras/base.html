@@ -357,7 +357,7 @@
 
     {% if puede_ver_configuracion %}
       <li class="sidebar-list"><i class="fa fa-thumb-tack"></i>
-        <a class="sidebar-link sidebar-title{% if request.resolver_match.url_name == 'administracion_solicitudes' %} active{% endif %}" href="#">
+        <a class="sidebar-link sidebar-title{% if request.resolver_match.url_name == 'administracion_solicitudes' or request.resolver_match.url_name == 'bloqueos_solicitudes' %} active{% endif %}" href="#">
           <svg class="stroke-icon">
             <use href="../assets/svg/icon-sprite.svg#stroke-gallery"></use>
           </svg>
@@ -366,8 +366,9 @@
           </svg>
           <span>Configuración</span>
         </a>
-        <ul class="sidebar-submenu"{% if request.resolver_match.url_name == 'administracion_solicitudes' %} style="display: block;"{% endif %}>
+        <ul class="sidebar-submenu"{% if request.resolver_match.url_name == 'administracion_solicitudes' or request.resolver_match.url_name == 'bloqueos_solicitudes' %} style="display: block;"{% endif %}>
           {% if es_admin %}<li><a href="{% url 'scompras:administracion_solicitudes' %}"{% if request.resolver_match.url_name == 'administracion_solicitudes' %} class="active" aria-current="page"{% endif %}>Administración de Solicitudes</a></li>{% endif %}
+          {% if es_administrador %}<li><a href="{% url 'scompras:bloqueos_solicitudes' %}"{% if request.resolver_match.url_name == 'bloqueos_solicitudes' %} class="active" aria-current="page"{% endif %}>Bloqueo de solicitudes</a></li>{% endif %}
           <li><a href="{% url 'scompras:crear_departamento' %}">Crear Departamentos</a></li>
           <li><a href="{% url 'scompras:crear_seccion' %}">Crear Seccion</a></li>
           <li><a href="{% url 'scompras:asignar_departamento' %}">Asignar Ubicacion</a></li>

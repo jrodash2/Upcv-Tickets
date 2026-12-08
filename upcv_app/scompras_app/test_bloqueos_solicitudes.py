@@ -1,0 +1,102 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import BloqueoSolicitudesCompra, Departamento, Seccion, SolicitudCompra, UsuarioDepartamento
+
+
+class BloqueosSolicitudesTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        usuarios = get_user_model().objects
+        cls.administrador = usuarios.create_user('configura-bloqueos')
+        cls.administrador.groups.add(Group.objects.get_or_create(name='Administrador')[0])
+        cls.solicitante = usuarios.create_user('solicitante-bloqueado')
+        cls.solicitante.groups.add(Group.objects.get_or_create(name='scompras')[0])
+        cls.staff = usuarios.create_user('staff-bloqueos', is_staff=True, is_superuser=True)
+        cls.depto = Departamento.objects.create(id_departamento='BLOQ', nombre='Departamento de prueba')
+        cls.seccion = Seccion.objects.create(nombre='Sección de prueba', departamento=cls.depto)
+        UsuarioDepartamento.objects.create(
+            usuario=cls.solicitante, departamento=cls.depto, seccion=cls.seccion,
+        )
+
+    def registrar_bloqueo(self):
+        hoy = timezone.localdate()
+        return BloqueoSolicitudesCompra.objects.create(
+            fecha_inicio=hoy, fecha_fin=hoy + timedelta(days=2), aviso='Cierre <temporal>',
+        )
+
+    def test_menu_sustituye_el_formulario_y_bloquea_post_directos(self):
+        self.registrar_bloqueo()
+        self.client.force_login(self.solicitante)
+        solicitudes = reverse('scompras:detalle_seccion_usuario')
+        seccion = reverse('scompras:detalle_seccion', args=[self.depto.pk, self.seccion.pk])
+        departamento = reverse('scompras:detalle_departamento', args=[self.depto.pk])
+        aviso = self.client.get(solicitudes)
+        self.assertContains(aviso, 'Cierre &lt;temporal&gt;', status_code=403)
+        self.assertTemplateNotUsed(aviso, 'scompras/detalle_seccion_usuario.html')
+        self.assertNotContains(self.client.get(seccion), 'Crear Solicitud')
+        for url in (solicitudes, seccion, departamento):
+            with self.subTest(url=url):
+                self.assertContains(self.client.post(url, {
+                    'descripcion': 'Intento de creación', 'prioridad': 'Media', 'seccion': self.seccion.pk,
+                }), 'Creación de solicitudes suspendida', status_code=403)
+        self.assertFalse(SolicitudCompra.objects.exists())
+
+    def test_fechas_inclusivas_y_reapertura_automatica(self):
+        bloqueo = self.registrar_bloqueo()
+        self.client.force_login(self.solicitante)
+        url = reverse('scompras:detalle_seccion_usuario')
+        for fecha, status in (
+            (bloqueo.fecha_inicio - timedelta(days=1), 200),
+            (bloqueo.fecha_inicio, 403),
+            (bloqueo.fecha_fin, 403),
+            (bloqueo.fecha_fin + timedelta(days=1), 200),
+        ):
+            with self.subTest(fecha=fecha), patch('scompras_app.bloqueos_solicitudes.timezone.localdate', return_value=fecha):
+                self.assertEqual(self.client.get(url).status_code, status)
+        with patch('scompras_app.bloqueos_solicitudes.timezone.localdate', return_value=bloqueo.fecha_fin + timedelta(days=1)):
+            respuesta = self.client.post(url, {'descripcion': 'Solicitud tras la reapertura', 'prioridad': 'Alta'})
+        self.assertRedirects(respuesta, url, fetch_redirect_response=False)
+        self.assertTrue(SolicitudCompra.objects.filter(usuario=self.solicitante).exists())
+
+    def test_puede_crear_si_no_pertenece_al_grupo_bloqueado(self):
+        self.registrar_bloqueo()
+        self.client.force_login(self.administrador)
+        url = reverse('scompras:detalle_seccion', args=[self.depto.pk, self.seccion.pk])
+        respuesta = self.client.post(url, {'descripcion': 'Solicitud administrativa', 'prioridad': 'Media'})
+        self.assertRedirects(respuesta, url, fetch_redirect_response=False)
+        self.assertTrue(SolicitudCompra.objects.filter(usuario=self.administrador).exists())
+
+    def test_administrador_programa_y_cancela_bloqueo(self):
+        hoy = timezone.localdate()
+        url = reverse('scompras:bloqueos_solicitudes')
+        datos = {'fecha_inicio': hoy, 'fecha_fin': hoy, 'aviso': 'Cierre por inventario'}
+        self.assertEqual(self.client.get(url).status_code, 302)
+        for usuario in (self.solicitante, self.staff):
+            self.client.force_login(usuario)
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertEqual(self.client.post(url, datos).status_code, 403)
+        self.client.force_login(self.administrador)
+        self.assertContains(self.client.get(url), 'Bloqueo de solicitudes de compra')
+        self.assertContains(self.client.post(url, datos | {'fecha_fin': hoy - timedelta(days=1)}),
+                            'La fecha final debe ser igual o posterior')
+        self.assertFalse(BloqueoSolicitudesCompra.objects.exists())
+        self.assertRedirects(self.client.post(url, datos), url)
+        bloqueo = BloqueoSolicitudesCompra.objects.get()
+        self.assertEqual(bloqueo.creado_por, self.administrador)
+        cancelar = reverse('scompras:bloqueo_solicitudes_cancelar', args=[bloqueo.pk])
+        self.assertEqual(self.client.get(cancelar).status_code, 405)
+        cliente = Client(enforce_csrf_checks=True)
+        cliente.force_login(self.administrador)
+        self.assertEqual(cliente.post(cancelar).status_code, 403)
+        self.assertRedirects(self.client.post(cancelar), url)
+        bloqueo.refresh_from_db()
+        self.assertTrue(bloqueo.cancelado)
+        self.client.force_login(self.solicitante)
+        self.assertEqual(self.client.get(reverse('scompras:detalle_seccion_usuario')).status_code, 200)

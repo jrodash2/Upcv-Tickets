@@ -969,3 +969,31 @@ class AvisoCompraLectura(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['aviso', 'usuario'], name='compras_aviso_usuario_unico'),
         ]
+
+
+class BloqueoSolicitudesCompra(models.Model):
+    fecha_inicio = models.DateField('Desde')
+    fecha_fin = models.DateField('Hasta')
+    aviso = models.TextField('Aviso para el grupo scompras', max_length=1000)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    cancelado = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-fecha_inicio', '-pk']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(fecha_fin__gte=models.F('fecha_inicio')),
+                name='compras_bloqueo_fechas_validas',
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.fecha_inicio and self.fecha_fin and self.fecha_fin < self.fecha_inicio:
+            raise ValidationError({'fecha_fin': 'La fecha final debe ser igual o posterior a la fecha de inicio.'})
+
+    @classmethod
+    def vigente(cls, fecha):
+        return cls.objects.filter(
+            cancelado=False, fecha_inicio__lte=fecha, fecha_fin__gte=fecha,
+        ).order_by('-fecha_fin', '-fecha_inicio', '-pk').first()

@@ -15,6 +15,7 @@ from django.urls import reverse
 import openpyxl
 from django.views.decorators.csrf import csrf_exempt
 import pandas as pd
+from .bloqueos_solicitudes import bloqueo_para, proteger_solicitudes
 from .form import (
     ExcelUploadForm,
     SeccionForm,
@@ -349,6 +350,7 @@ def lista_departamentos(request):
 
 
 @login_required
+@proteger_solicitudes(solo_post=True)
 def detalle_seccion(request, departamento_id, seccion_id):
     seccion = get_object_or_404(Seccion, pk=seccion_id, departamento__id=departamento_id)
     user = request.user
@@ -394,6 +396,7 @@ def detalle_seccion(request, departamento_id, seccion_id):
 
     context = {
         'seccion': seccion,
+        'bloqueo_creacion': bloqueo_para(user) if es_scompras else None,
         'form': form,
         'solicitudes': solicitudes,
         'todas_solicitudes': todas_solicitudes, 
@@ -404,6 +407,7 @@ def detalle_seccion(request, departamento_id, seccion_id):
 
 
 @login_required
+@proteger_solicitudes()
 def detalle_seccion_usuario(request):
     user = request.user
     es_presupuesto_usuario = es_presupuesto(user)
@@ -2965,6 +2969,7 @@ def acceso_denegado(request, exception=None):
     return render(request, 'scompras/403.html', status=403)
 
 @login_required
+@proteger_solicitudes(solo_post=True)
 def detalle_departamento(request, pk):
     departamento = get_object_or_404(Departamento, pk=pk)
     user = request.user

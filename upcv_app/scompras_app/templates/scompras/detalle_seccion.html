@@ -37,7 +37,12 @@
             <img src="{% static 'assets/images/landing/feature-icon/4.svg' %}" alt="form-icon">
           </div>
    
-{% if not es_presupuesto and not es_compras %}
+{% if bloqueo_creacion %}
+  <div class="alert alert-warning" role="alert">
+    <strong>Creación de solicitudes suspendida</strong>
+    <div>{{ bloqueo_creacion.aviso|linebreaksbr }}</div>
+  </div>
+{% elif not es_presupuesto and not es_compras %}
 <form method="post">
   {% csrf_token %}
 
@@ -341,7 +346,6 @@
     const subproductoSelect = document.getElementById('id_subproducto');
 
     if (!productoSelect || !subproductoSelect) {
-      console.error('No se encontraron los campos #id_producto o #id_subproducto.');
       return;
     }
 

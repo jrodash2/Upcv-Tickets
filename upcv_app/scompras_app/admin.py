@@ -1,4 +1,5 @@
 from django.contrib import admin
+from .bloqueos_solicitudes import bloqueo_para
 from .models import (
     Institucion, Departamento, Seccion, SolicitudCompra,
     UsuarioDepartamento, FraseMotivacional, Perfil, Producto, Subproducto
@@ -10,6 +11,10 @@ class SolicitudCompraInline(admin.TabularInline):
     extra = 0
     fields = ('usuario', 'descripcion', 'fecha_solicitud', 'estado', 'prioridad', 'producto', 'subproducto')
     readonly_fields = ('fecha_solicitud',)
+
+    def has_add_permission(self, request, obj=None):
+        return super().has_add_permission(request, obj) and bloqueo_para(request.user) is None
+
 
 class SeccionInline(admin.TabularInline):
     model = Seccion
@@ -36,6 +41,10 @@ class SolicitudCompraAdmin(admin.ModelAdmin):
     list_display = ('id', 'seccion', 'usuario', 'fecha_solicitud')
     search_fields = ('seccion__nombre', 'usuario__username', 'descripcion')
     list_filter = ('fecha_solicitud', 'estado', 'prioridad')
+
+    def has_add_permission(self, request):
+        return super().has_add_permission(request) and bloqueo_para(request.user) is None
+
 
 admin.site.register(SolicitudCompra, SolicitudCompraAdmin)
 
