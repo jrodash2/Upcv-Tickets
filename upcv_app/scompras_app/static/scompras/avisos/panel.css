@@ -1,0 +1,137 @@
+.avisos-panel {
+    --compras-borde: #e2e8f1;
+    --compras-texto: #18314e;
+}
+
+.avisos-panel .avisos-panel-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .6rem 0 .85rem;
+}
+
+.avisos-panel .avisos-panel-cabecera h1 {
+    margin: 0;
+    color: var(--compras-texto);
+}
+
+.avisos-panel .card {
+    margin-bottom: .65rem;
+    border: 1px solid var(--compras-borde);
+    border-radius: .65rem;
+    box-shadow: none !important;
+}
+
+.avisos-panel .card-body {
+    padding: .75rem 1rem;
+}
+
+.avisos-panel .card-header {
+    padding: .75rem 1rem .25rem;
+}
+
+.avisos-panel-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem;
+    margin: 0 0 .7rem;
+}
+
+.avisos-panel-kpi {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .2rem;
+    min-width: 0;
+    min-height: 3.75rem;
+    padding: .45rem .65rem .45rem 3rem;
+    background: #fff;
+    border: 1px solid var(--compras-borde);
+    border-radius: .65rem;
+}
+
+.avisos-panel-kpi dt {
+    font-size: .76rem;
+    color: #42546a;
+}
+
+.avisos-panel-kpi dd {
+    margin: 0;
+    color: var(--compras-texto);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.avisos-panel-kpi i {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 50%;
+    left: .65rem;
+    width: 1.85rem;
+    transform: translateY(-50%);
+    height: 1.85rem;
+    border-radius: .45rem;
+    color: #24548a;
+    background: #e9f1fb;
+}
+
+.avisos-panel-kpi--vigente i {
+    color: #146449;
+    background: #e9f7ef;
+}
+
+.avisos-panel-kpi--borrador i {
+    color: #855309;
+    background: #fff6e3;
+}
+
+.avisos-panel-filtros {
+    margin-bottom: .7rem;
+}
+
+.avisos-panel-filtros .form-label {
+    margin-bottom: .2rem;
+    font-size: .8rem;
+}
+
+.avisos-panel-tabla {
+    max-height: clamp(12rem, calc(100vh - 365px), 39rem);
+    overflow: auto;
+}
+
+.avisos-panel-tabla .table {
+    margin-bottom: 0;
+    font-size: .84rem;
+}
+
+.avisos-panel-tabla thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.avisos-panel-tabla .table thead th {
+    background: #eef3fa;
+    color: #233e5d;
+    white-space: nowrap;
+}
+
+.avisos-panel-tabla .table > :not(caption) > * > * {
+    padding: .45rem .55rem;
+}
+
+.avisos-panel-tabla .btn {
+    padding: .25rem .45rem;
+    font-size: .76rem;
+}
+
+@media (min-width: 768px) {
+    .avisos-panel-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}

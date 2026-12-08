@@ -63,7 +63,7 @@ python manage.py showmigrations scompras_app
 python manage.py check
 ```
 
-Si Compras usa un alias distinto de `default` en el servidor, añade `--database <alias>` a los comandos `showmigrations` y `migrate` para usar el alias que ya contiene las tablas de Compras. `collectstatic` recopila `scompras/avisos/modal.js` y `scompras/avisos/avisos.css` en el directorio de archivos estáticos habitual del sitio.
+Si Compras usa un alias distinto de `default` en el servidor, añade `--database <alias>` a los comandos `showmigrations` y `migrate` para usar el alias que ya contiene las tablas de Compras. `collectstatic` recopila `scompras/avisos/modal.js` y `scompras/avisos/avisos.css` y `scompras/avisos/panel.css` en el directorio de archivos estáticos habitual del sitio.
 
 4. Inicia el grupo de aplicaciones. Comprueba con cuentas de ensayo de los grupos `Administrador` y `scompras` el acceso al panel y al formulario. Publica un aviso de prueba en ensayo. Comprueba que el modal se abra al ingresar como destinatario, que el contador baje al confirmar y que la lectura aparezca en el seguimiento.
 

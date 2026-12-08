@@ -1,22 +1,23 @@
 {% extends 'scompras/base.html' %}
 {% block title %}Administración de Avisos de Compras{% endblock %}
-{% block body_class %}compras-layout-compacto{% endblock %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scompras/avisos/panel.css' %}">{% endblock %}
 {% block content %}
-<div class="page-body compras-vista-compacta">
+<div class="page-body avisos-panel">
   <div class="container-fluid py-2">
-    <div class="compras-cabecera">
+    <div class="avisos-panel-cabecera">
       <h1 class="h4 mb-0">Administración de Avisos de Compras</h1>
       <a class="btn btn-primary btn-sm" href="{% url 'scompras:avisos_nuevo' %}"><i class="fa fa-plus me-1" aria-hidden="true"></i> Nuevo aviso</a>
     </div>
-    <dl class="compras-kpis">
-      <div class="compras-kpi"><dt><i class="fa fa-list" aria-hidden="true"></i>Total de avisos</dt><dd>{{ resumen.total }}</dd></div>
-      <div class="compras-kpi compras-kpi--vigente"><dt><i class="fa fa-bullhorn" aria-hidden="true"></i>Publicados y vigentes</dt><dd>{{ resumen.vigentes }}</dd></div>
-      <div class="compras-kpi compras-kpi--borrador"><dt><i class="fa fa-pencil" aria-hidden="true"></i>Borradores</dt><dd>{{ resumen.borradores }}</dd></div>
-      <div class="compras-kpi"><dt><i class="fa fa-archive" aria-hidden="true"></i>Archivados</dt><dd>{{ resumen.archivados }}</dd></div>
+    <dl class="avisos-panel-kpis">
+      <div class="avisos-panel-kpi"><dt><i class="fa fa-list" aria-hidden="true"></i>Total de avisos</dt><dd>{{ resumen.total }}</dd></div>
+      <div class="avisos-panel-kpi avisos-panel-kpi--vigente"><dt><i class="fa fa-bullhorn" aria-hidden="true"></i>Publicados y vigentes</dt><dd>{{ resumen.vigentes }}</dd></div>
+      <div class="avisos-panel-kpi avisos-panel-kpi--borrador"><dt><i class="fa fa-pencil" aria-hidden="true"></i>Borradores</dt><dd>{{ resumen.borradores }}</dd></div>
+      <div class="avisos-panel-kpi"><dt><i class="fa fa-archive" aria-hidden="true"></i>Archivados</dt><dd>{{ resumen.archivados }}</dd></div>
     </dl>
     <div class="card">
       <div class="card-body">
-        <form class="row g-2 align-items-end compras-aviso-filtros" method="get">
+        <form class="row g-2 align-items-end avisos-panel-filtros" method="get">
           <div class="col-md">
             <label for="avisos-q" class="form-label">Buscar</label>
             <input id="avisos-q" name="q" class="form-control form-control-sm" value="{{ busqueda }}" maxlength="200" type="search">
@@ -46,7 +47,7 @@
           </div>
           <div class="col-md-auto"><button type="submit" class="btn btn-outline-primary btn-sm">Filtrar</button></div>
         </form>
-        <div class="table-responsive compras-aviso-tabla" role="region" aria-label="Listado de avisos" tabindex="0">
+        <div class="table-responsive avisos-panel-tabla" role="region" aria-label="Listado de avisos" tabindex="0">
           <table class="table align-middle">
             <thead><tr><th scope="col">Título</th><th scope="col">Prioridad</th><th scope="col">Publicación</th><th scope="col">Expiración</th><th scope="col">Estado</th><th scope="col">Publicado por</th><th scope="col">Lecturas</th><th scope="col">Acciones</th></tr></thead>
             <tbody>
