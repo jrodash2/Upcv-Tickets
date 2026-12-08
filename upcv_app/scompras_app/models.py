@@ -977,6 +977,10 @@ class BloqueoSolicitudesCompra(models.Model):
     aviso = models.TextField('Aviso para el grupo scompras', max_length=1000)
     creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
     cancelado = models.BooleanField(default=False)
+    usuarios_habilitados = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name='excepciones_bloqueos_compra',
+        verbose_name='Usuarios habilitados',
+    )
 
     class Meta:
         ordering = ['-fecha_inicio', '-pk']
@@ -993,7 +997,7 @@ class BloqueoSolicitudesCompra(models.Model):
             raise ValidationError({'fecha_fin': 'La fecha final debe ser igual o posterior a la fecha de inicio.'})
 
     @classmethod
-    def vigente(cls, fecha):
+    def vigente(cls, fecha, *, usuario):
         return cls.objects.filter(
             cancelado=False, fecha_inicio__lte=fecha, fecha_fin__gte=fecha,
-        ).order_by('-fecha_fin', '-fecha_inicio', '-pk').first()
+        ).exclude(usuarios_habilitados=usuario).order_by('-fecha_fin', '-fecha_inicio', '-pk').first()

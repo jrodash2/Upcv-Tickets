@@ -12,6 +12,7 @@ handler403 = 'scompras_app.views.acceso_denegado'  # Asegúrate que el nombre de
 
 urlpatterns = [
     path('configuracion/bloqueos-solicitudes/', bloqueos_solicitudes.configurar, name='bloqueos_solicitudes'),
+    path('configuracion/bloqueos-solicitudes/<int:pk>/excepciones/', bloqueos_solicitudes.editar_excepciones, name='bloqueo_solicitudes_excepciones'),
     path('configuracion/bloqueos-solicitudes/<int:pk>/cancelar/', bloqueos_solicitudes.cancelar, name='bloqueo_solicitudes_cancelar'),
     path('avisos/', avisos.bandeja, name='avisos_bandeja'),
     path('avisos/pendientes/', avisos.pendientes, name='avisos_pendientes'),

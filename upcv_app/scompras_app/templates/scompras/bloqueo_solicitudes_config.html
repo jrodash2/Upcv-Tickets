@@ -15,13 +15,16 @@
           {{ form.non_field_errors }}
           <div class="row g-3 mb-3">
             {% for campo in form %}
+              {% if campo.name != 'usuarios_habilitados' %}
               <div class="{% if campo.name == 'aviso' %}col-12{% else %}col-md-4{% endif %}">
                 <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
                 {{ campo }}
                 <div class="text-danger">{{ campo.errors }}</div>
               </div>
+              {% endif %}
             {% endfor %}
           </div>
+          {% include 'scompras/bloqueo_solicitudes_usuarios.html' %}
           <button type="submit" class="btn btn-primary">Guardar bloqueo</button>
         </form>
       </div>
@@ -42,6 +45,7 @@
                   <td>{% if bloqueo.cancelado %}Cancelado{% elif bloqueo.fecha_fin < hoy %}Finalizado{% elif bloqueo.fecha_inicio > hoy %}Programado{% else %}Vigente{% endif %}</td>
                   <td>
                     {% if not bloqueo.cancelado and bloqueo.fecha_fin >= hoy %}
+                      <a class="btn btn-sm btn-outline-primary mb-2" href="{% url 'scompras:bloqueo_solicitudes_excepciones' bloqueo.pk %}">Editar usuarios habilitados</a>
                       <form method="post" action="{% url 'scompras:bloqueo_solicitudes_cancelar' bloqueo.pk %}">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar bloqueo</button>

@@ -100,3 +100,44 @@ class BloqueosSolicitudesTests(TestCase):
         self.assertTrue(bloqueo.cancelado)
         self.client.force_login(self.solicitante)
         self.assertEqual(self.client.get(reverse('scompras:detalle_seccion_usuario')).status_code, 200)
+
+    def test_autorizar_al_crear_y_revocar_en_un_bloqueo_existente(self):
+        hoy = timezone.localdate()
+        panel = reverse('scompras:bloqueos_solicitudes')
+        solicitudes = reverse('scompras:detalle_seccion_usuario')
+        datos = {
+            'fecha_inicio': hoy, 'fecha_fin': hoy, 'aviso': 'Cierre de prueba',
+            'usuarios_habilitados': [self.solicitante.pk],
+        }
+        self.client.force_login(self.administrador)
+        self.assertRedirects(self.client.post(panel, datos), panel)
+        bloqueo = BloqueoSolicitudesCompra.objects.get()
+        editar = reverse('scompras:bloqueo_solicitudes_excepciones', args=[bloqueo.pk])
+        self.assertEqual(list(bloqueo.usuarios_habilitados.all()), [self.solicitante])
+        respuesta = self.client.get(editar)
+        self.assertContains(respuesta, self.solicitante.username)
+        self.assertNotContains(respuesta, self.staff.username)
+
+        self.client.force_login(self.solicitante)
+        self.assertEqual(self.client.get(solicitudes).status_code, 200)
+        respuesta = self.client.post(solicitudes, {'descripcion': 'Solicitud autorizada', 'prioridad': 'Alta'})
+        self.assertRedirects(respuesta, solicitudes, fetch_redirect_response=False)
+        self.assertTrue(SolicitudCompra.objects.filter(usuario=self.solicitante).exists())
+        self.assertEqual(self.client.post(editar, {}).status_code, 403)
+
+        self.client.force_login(self.administrador)
+        self.assertEqual(self.client.post(editar, {'usuarios_habilitados': [self.staff.pk]}).status_code, 200)
+        self.assertEqual(list(bloqueo.usuarios_habilitados.all()), [self.solicitante])
+        self.assertRedirects(self.client.post(editar, {}), panel)
+        self.client.force_login(self.solicitante)
+        self.assertEqual(self.client.get(solicitudes).status_code, 403)
+
+    def test_una_excepcion_no_anula_otro_bloqueo_vigente(self):
+        primero = self.registrar_bloqueo()
+        segundo = self.registrar_bloqueo()
+        primero.usuarios_habilitados.add(self.solicitante)
+        self.client.force_login(self.solicitante)
+        solicitudes = reverse('scompras:detalle_seccion_usuario')
+        self.assertEqual(self.client.get(solicitudes).status_code, 403)
+        segundo.usuarios_habilitados.add(self.solicitante)
+        self.assertEqual(self.client.get(solicitudes).status_code, 200)

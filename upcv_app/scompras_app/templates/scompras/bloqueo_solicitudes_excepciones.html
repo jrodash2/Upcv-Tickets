@@ -1,0 +1,23 @@
+{% extends 'scompras/base.html' %}
+
+{% block title %}Editar usuarios habilitados{% endblock %}
+
+{% block content %}
+<div class="page-body">
+  <div class="container-fluid py-3">
+    <h1 class="h4 mb-3">Editar usuarios habilitados</h1>
+    <div class="card">
+      <div class="card-body">
+        <p>Bloqueo del <strong>{{ bloqueo.fecha_inicio|date:"d/m/Y" }}</strong> al <strong>{{ bloqueo.fecha_fin|date:"d/m/Y" }}</strong>.</p>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.non_field_errors }}
+          {% include 'scompras/bloqueo_solicitudes_usuarios.html' %}
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+          <a class="btn btn-outline-secondary" href="{% url 'scompras:bloqueos_solicitudes' %}">Volver a bloqueos</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

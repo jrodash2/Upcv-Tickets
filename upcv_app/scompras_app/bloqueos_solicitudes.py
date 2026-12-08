@@ -2,9 +2,11 @@ from functools import wraps
 
 from django import forms
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
@@ -14,11 +16,26 @@ from .models import BloqueoSolicitudesCompra
 from .permissions import is_admin_group, is_in_group
 
 
-class BloqueoSolicitudesCompraForm(forms.ModelForm):
+class UsuariosHabilitadosForm(forms.ModelForm):
     class Meta:
         model = BloqueoSolicitudesCompra
-        fields = ['fecha_inicio', 'fecha_fin', 'aviso']
+        fields = ['usuarios_habilitados']
+        widgets = {'usuarios_habilitados': forms.CheckboxSelectMultiple}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        usuario = get_user_model()
+        self.fields['usuarios_habilitados'].queryset = usuario.objects.filter(
+            is_active=True, groups__name='scompras',
+        ).order_by(usuario.USERNAME_FIELD)
+
+
+class BloqueoSolicitudesCompraForm(UsuariosHabilitadosForm):
+    class Meta(UsuariosHabilitadosForm.Meta):
+        model = BloqueoSolicitudesCompra
+        fields = ['fecha_inicio', 'fecha_fin', 'aviso', 'usuarios_habilitados']
         widgets = {
+            **UsuariosHabilitadosForm.Meta.widgets,
             'fecha_inicio': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'fecha_fin': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'aviso': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}),
@@ -27,7 +44,7 @@ class BloqueoSolicitudesCompraForm(forms.ModelForm):
 
 def bloqueo_para(user):
     if is_in_group(user, 'scompras'):
-        return BloqueoSolicitudesCompra.vigente(timezone.localdate())
+        return BloqueoSolicitudesCompra.vigente(timezone.localdate(), usuario=user)
     return None
 
 
@@ -57,7 +74,9 @@ def configurar(request):
     if request.method == 'POST' and form.is_valid():
         bloqueo = form.save(commit=False)
         bloqueo.creado_por = request.user
-        bloqueo.save()
+        with transaction.atomic():
+            bloqueo.save()
+            form.save_m2m()
         messages.success(request, 'Bloqueo de solicitudes guardado.')
         return redirect('scompras:bloqueos_solicitudes')
 
@@ -77,3 +96,22 @@ def cancelar(request, pk):
     bloqueo.save(update_fields=['cancelado'])
     messages.success(request, 'Bloqueo cancelado.')
     return redirect('scompras:bloqueos_solicitudes')
+
+
+@login_required(login_url='scompras:signin')
+@require_http_methods(['GET', 'POST'])
+@transaction.atomic
+def editar_excepciones(request, pk):
+    if not is_admin_group(request.user):
+        raise PermissionDenied
+
+    bloqueos = BloqueoSolicitudesCompra.objects.filter(cancelado=False, fecha_fin__gte=timezone.localdate())
+    if request.method == 'POST':
+        bloqueos = bloqueos.select_for_update()
+    bloqueo = get_object_or_404(bloqueos, pk=pk)
+    form = UsuariosHabilitadosForm(request.POST if request.method == 'POST' else None, instance=bloqueo)
+    if request.method == 'POST' and form.is_valid():
+        bloqueo.usuarios_habilitados.set(form.cleaned_data["usuarios_habilitados"])
+        messages.success(request, 'Usuarios habilitados actualizados.')
+        return redirect('scompras:bloqueos_solicitudes')
+    return render(request, 'scompras/bloqueo_solicitudes_excepciones.html', {'bloqueo': bloqueo, 'form': form})

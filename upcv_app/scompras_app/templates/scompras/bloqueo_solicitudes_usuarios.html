@@ -1,0 +1,12 @@
+<fieldset class="mb-3">
+  <legend class="h6">Usuarios habilitados</legend>
+  <p class="text-muted mb-2">Marca a quienes podrán crear solicitudes durante este período. Si se superponen bloqueos, el usuario debe estar habilitado en cada uno.</p>
+  {{ form.usuarios_habilitados.errors }}
+  <div class="border rounded p-2 overflow-auto" style="max-height: 14rem">
+    {% for opcion in form.usuarios_habilitados %}
+      <div>{{ opcion }}</div>
+    {% empty %}
+      <p class="mb-0">No hay usuarios activos en el grupo scompras.</p>
+    {% endfor %}
+  </div>
+</fieldset>
