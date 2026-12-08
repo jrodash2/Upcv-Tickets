@@ -2,6 +2,7 @@ from datetime import datetime
 from tempfile import TemporaryFile
 
 from django.core.exceptions import PermissionDenied
+from django.db.models import Prefetch
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -12,6 +13,7 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.table import Table, TableStyleInfo
 
 from .models import (
     AuditoriaSolicitudCompra, CDP, ConstanciaDisponibilidad, InsumoSolicitud,
@@ -103,7 +105,7 @@ def crear_hoja(libro, nombre, encabezados):
     return hoja
 
 
-def guardar_excel(destino, *, seccion=None):
+def guardar_excel(destino):
     libro = Workbook(write_only=True)
     textos = None
     for nombre, modelo, columnas in HOJAS:
@@ -112,13 +114,6 @@ def guardar_excel(destino, *, seccion=None):
         registros = modelo.objects.order_by('pk')
         if modelo is AuditoriaSolicitudCompra:
             registros = registros.filter(solicitud__isnull=False)
-        if seccion is not None:
-            if modelo is SolicitudCompra:
-                registros = registros.filter(seccion=seccion)
-            elif modelo is SolicitudCompra.insumos.through:
-                registros = registros.filter(solicitudcompra__seccion=seccion)
-            else:
-                registros = registros.filter(solicitud__seccion=seccion)
         fila_excel = 1
         for fila_excel, registro in enumerate(registros.values_list(*campos).iterator(chunk_size=1000), start=2):
             celdas = []
@@ -141,6 +136,111 @@ def guardar_excel(destino, *, seccion=None):
     libro.save(destino)
 
 
+COLUMNAS_UBICACION = (
+    'codigo_correlativo', 'descripcion_solicitud', 'fecha_solicitud', 'estado', 'prioridad',
+    'producto_id', 'subproducto_id', 'tipo_proceso_id', 'subtipo_proceso_id', 'paso_actual',
+    'seccion_id', 'nombre_seccion', 'usuario_id', 'nombre_usuario', 'tipo_solicitado',
+    'detalle_id', 'cantidad', 'renglon', 'item_id', 'codigo_item', 'nombre_item',
+    'presentacion', 'cantidad_presentacion', 'codigo_presentacion', 'caracteristicas_catalogo',
+    'caracteristica_solicitada', 'observacion',
+)
+ANCHO_UBICACION = (
+    19.85546875, 81.140625, 16.7109375, 10.28515625, None, 14, 17.140625, 17.5703125,
+    20.85546875, 13.7109375, 12.5703125, 21.28515625, 12.5703125, 33.42578125,
+    16.42578125, 12.28515625, 10.85546875, 10.140625, 10.140625, 14.28515625,
+    81.140625, 14.85546875, 23.7109375, 21.85546875, 81.140625, 81.140625, 14,
+)
+
+
+def renglon_excel(valor):
+    return int(valor) if valor and valor.isascii() and valor.isdecimal() and len(valor) <= 15 else valor
+
+
+def datos_insumo(insumo, detalle=None):
+    return (
+        'INSUMO', detalle.pk if detalle else 'NULL', detalle.cantidad if detalle else 'NULL',
+        renglon_excel(detalle.renglon) if detalle else None, insumo.pk, insumo.codigo_insumo,
+        insumo.nombre, insumo.nombre_presentacion, insumo.cantidad_unidad_presentacion,
+        insumo.codigo_presentacion, insumo.caracteristicas, detalle.caracteristica_especial if detalle else None,
+        'NULL',
+    )
+
+
+def filas_ubicacion(seccion):
+    solicitudes = SolicitudCompra.objects.filter(seccion=seccion).select_related('usuario').prefetch_related(
+        Prefetch('insumos_solicitud', queryset=InsumoSolicitud.objects.select_related('insumo').order_by('pk')),
+        Prefetch('servicios_solicitud', queryset=ServicioSolicitud.objects.select_related('servicio').order_by('pk')),
+        'insumos',
+    ).order_by('codigo_correlativo', 'pk')
+    for solicitud in solicitudes.iterator(chunk_size=500):
+        usuario = solicitud.usuario
+        datos = (
+            solicitud.codigo_correlativo, solicitud.descripcion, solicitud.fecha_solicitud,
+            solicitud.estado, solicitud.prioridad,
+            *(str(pk) if pk is not None else 'NULL' for pk in (
+                solicitud.producto_id, solicitud.subproducto_id, solicitud.tipo_proceso_id, solicitud.subtipo_proceso_id,
+            )),
+            solicitud.paso_actual, seccion.pk, seccion.nombre, solicitud.usuario_id,
+            usuario.get_full_name() or usuario.get_username(),
+        )
+        detalles = list(solicitud.insumos_solicitud.all())
+        servicios = list(solicitud.servicios_solicitud.all())
+        con_detalle = {detalle.insumo_id for detalle in detalles}
+        vinculados = [insumo for insumo in solicitud.insumos.all() if insumo.pk not in con_detalle]
+        for detalle in detalles:
+            yield datos + datos_insumo(detalle.insumo, detalle)
+        for insumo in vinculados:
+            yield datos + datos_insumo(insumo)
+        for detalle in servicios:
+            servicio = detalle.servicio
+            yield datos + (
+                'SERVICIO', detalle.pk, detalle.cantidad, renglon_excel(servicio.renglon), servicio.pk,
+                'NULL', servicio.concepto, 'Servicio', 'NULL', 'NULL',
+                *(valor if valor is not None else 'NULL' for valor in (
+                    servicio.caracteristica_especial, detalle.caracteristica_especial, detalle.observacion,
+                )),
+            )
+        if not (detalles or servicios or vinculados):
+            yield datos + ('NULL',) * 13
+
+
+def guardar_excel_ubicacion(destino, seccion):
+    libro = Workbook()
+    hoja = libro.active
+    hoja.title = 'Hoja2'
+    libro.create_sheet('Hoja1')
+    for indice, ancho in enumerate(ANCHO_UBICACION, start=1):
+        if ancho is not None:
+            hoja.column_dimensions[get_column_letter(indice)].width = ancho
+    hoja.append(COLUMNAS_UBICACION)
+    textos = None
+    for fila, registro in enumerate(filas_ubicacion(seccion), start=2):
+        for columna, valor in enumerate(registro, start=1):
+            if isinstance(valor, str):
+                valor = ILLEGAL_CHARACTERS_RE.sub('', valor)
+                if len(valor) > LIMITE_TEXTO:
+                    if textos is None:
+                        textos = libro.create_sheet('Textos extensos')
+                        textos.append(('Fila de Hoja2', 'Campo', 'Fragmento', 'Texto'))
+                    for numero, inicio in enumerate(range(0, len(valor), LIMITE_TEXTO), start=1):
+                        textos.append((fila, COLUMNAS_UBICACION[columna - 1], numero, None))
+                        fragmento = textos.cell(textos.max_row, 4, valor[inicio:inicio + LIMITE_TEXTO])
+                        fragmento.data_type = 's'
+                hoja.cell(fila, columna, valor).data_type = 's'
+            elif isinstance(valor, datetime):
+                fecha = timezone.localtime(valor).replace(tzinfo=None) if timezone.is_aware(valor) else valor
+                hoja.cell(fila, columna, fecha).number_format = 'm/d/yy h:mm'
+            else:
+                hoja.cell(fila, columna, valor)
+    tabla = Table(displayName='SolicitudesPorUbicacion', ref=f'A1:AA{max(2, hoja.max_row)}')
+    tabla.tableStyleInfo = TableStyleInfo(
+        name='TableStyleMedium7', showFirstColumn=False, showLastColumn=False,
+        showRowStripes=True, showColumnStripes=False,
+    )
+    hoja.add_table(tabla)
+    libro.save(destino)
+
+
 @never_cache
 @require_GET
 def exportar_solicitudes(request, seccion_id=None):
@@ -150,7 +250,10 @@ def exportar_solicitudes(request, seccion_id=None):
     ubicacion = f'-ubicacion-{seccion.pk}' if seccion is not None else ''
     archivo = TemporaryFile()
     try:
-        guardar_excel(archivo, seccion=seccion)
+        if seccion is None:
+            guardar_excel(archivo)
+        else:
+            guardar_excel_ubicacion(archivo, seccion)
         archivo.seek(0)
         return FileResponse(
             archivo, as_attachment=True, content_type=TIPO_XLSX,

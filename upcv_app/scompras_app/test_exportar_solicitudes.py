@@ -62,7 +62,7 @@ class ReporteSolicitudesTests(TestCase):
         self.assertEqual(libro['Servicios']['K2'].value, '=2+2')
         self.assertEqual(libro['Servicios']['K2'].data_type, 's')
 
-    def test_reporte_de_ubicacion_filtra_todas_las_hojas(self):
+    def test_reporte_de_ubicacion_usa_la_plantilla_y_limita_los_detalles(self):
         otra = Seccion.objects.create(nombre='Otra ubicación', departamento=self.solicitud.seccion.departamento)
         externa = SolicitudCompra.objects.bulk_create([
             SolicitudCompra(usuario=self.otro, seccion=otra, descripcion='Solicitud de otra sección'),
@@ -82,11 +82,24 @@ class ReporteSolicitudesTests(TestCase):
         self.assertIn(f'ubicacion-{self.solicitud.seccion_id}', respuesta['Content-Disposition'])
         libro = load_workbook(BytesIO(b''.join(respuesta.streaming_content)))
         self.addCleanup(libro.close)
-        self.assertEqual(libro['Solicitudes'].max_row, 3)
-        for hoja in ('Insumos', 'Insumos vinculados', 'Servicios'):
-            with self.subTest(hoja=hoja):
-                self.assertEqual(libro[hoja].max_row, 2)
-                self.assertEqual(libro[hoja]['A2'].value, self.solicitud.pk)
+        self.assertEqual(libro.sheetnames, ['Hoja2', 'Hoja1', 'Textos extensos'])
+        hoja = libro['Hoja2']
+        self.assertEqual(hoja.max_column, 27)
+        self.assertEqual(hoja.max_row, 4)
+        self.assertEqual([hoja[f'{columna}1'].value for columna in ('A', 'B', 'C', 'O', 'AA')],
+                         ['codigo_correlativo', 'descripcion_solicitud', 'fecha_solicitud', 'tipo_solicitado', 'observacion'])
+        tabla = hoja.tables['SolicitudesPorUbicacion']
+        self.assertEqual(tabla.ref, 'A1:AA4')
+        self.assertEqual(tabla.tableStyleInfo.name, 'TableStyleMedium7')
+        self.assertTrue(tabla.tableStyleInfo.showRowStripes)
+        self.assertEqual(hoja['C2'].number_format, 'm/d/yy h:mm')
+        self.assertEqual(hoja['B2'].data_type, 's')
+        self.assertEqual([hoja[f'O{fila}'].value for fila in (2, 3, 4)], ['INSUMO', 'SERVICIO', 'NULL'])
+        self.assertEqual((hoja['Q2'].value, hoja['T2'].value, hoja['V2'].value), (4, '001', 'Caja'))
+        self.assertEqual((hoja['Q3'].value, hoja['V3'].value, hoja['AA3'].value), (2, 'Servicio', '=2+2'))
+        self.assertEqual(hoja['AA3'].data_type, 's')
+        fragmentos = [fila[-1] for fila in libro['Textos extensos'].iter_rows(min_row=2, values_only=True) if fila[0] == 2]
+        self.assertEqual(''.join(fragmentos), self.justificacion)
         inexistente = reverse('scompras:exportar_solicitudes_seccion_excel', args=[999999])
         self.assertEqual(self.client.get(inexistente).status_code, 404)
 
