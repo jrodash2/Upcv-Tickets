@@ -1,0 +1,8 @@
+{% if avisos.es_administrador %}
+<li class="sidebar-list">
+  <i class="fa fa-thumb-tack"></i>
+  <a class="sidebar-link{% if '/avisos/administracion/' in request.path %} active{% endif %}" href="{% url 'scompras:avisos_panel' %}">
+    <i class="fa fa-bullhorn me-2" aria-hidden="true"></i><span>Avisos</span>
+  </a>
+</li>
+{% endif %}

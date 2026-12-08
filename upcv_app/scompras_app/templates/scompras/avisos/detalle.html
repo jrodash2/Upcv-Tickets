@@ -1,0 +1,48 @@
+{% extends 'scompras/base.html' %}
+{% block title %}{{ aviso.titulo }}{% endblock %}
+{% block content %}
+<div class="page-body">
+  <div class="container-fluid py-4">
+    <a href="{% url 'scompras:avisos_panel' %}">Volver a Avisos</a>
+    <article class="card mt-3">
+      <div class="card-header">
+        <h1 class="h4 text-break">{{ aviso.titulo }}</h1>
+        {% include 'scompras/avisos/prioridad.html' %}
+        <span class="ms-2">{{ aviso.get_estado_display }}{% if aviso.estado == 'PUBLICADO' and not aviso.activo %} · Desactivado{% endif %}</span>
+      </div>
+      <div class="card-body">
+        {% if messages %}{% for mensaje in messages %}<div class="alert alert-success" role="status">{{ mensaje }}</div>{% endfor %}{% endif %}
+        <dl class="row">
+          <dt class="col-sm-3">Creación</dt><dd class="col-sm-9">{{ aviso.fecha_creacion }}</dd>
+          <dt class="col-sm-3">Publicación</dt><dd class="col-sm-9">{{ aviso.fecha_publicacion|default:'—' }}</dd>
+          <dt class="col-sm-3">Expiración</dt><dd class="col-sm-9">{{ aviso.fecha_expiracion|default:'—' }}</dd>
+          <dt class="col-sm-3">Publicado por</dt><dd class="col-sm-9">{{ autor|default:'—' }}</dd>
+        </dl>
+        <p class="text-break" style="white-space: pre-wrap">{{ aviso.contenido }}</p>
+      </div>
+      <div class="card-footer d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" href="{% url 'scompras:avisos_lecturas' aviso.pk %}">Seguimiento de lectura</a>
+        {% if aviso.estado == 'BORRADOR' %}
+          <a class="btn btn-primary" href="{% url 'scompras:avisos_editar' aviso.pk %}">Editar o publicar</a>
+        {% endif %}
+        <form class="d-flex flex-wrap gap-2" method="post" action="{% url 'scompras:avisos_accion' aviso.pk %}">
+          {% csrf_token %}
+          {% if aviso.estado == 'PUBLICADO' %}
+            {% if aviso.activo %}
+              <button class="btn btn-outline-secondary" name="accion" value="desactivar">Desactivar</button>
+            {% else %}
+              <button class="btn btn-outline-secondary" name="accion" value="activar">Activar</button>
+            {% endif %}
+          {% endif %}
+          {% if aviso.estado != 'BORRADOR' %}
+            <button class="btn btn-outline-primary" name="accion" value="copiar">Crear borrador a partir del aviso</button>
+          {% endif %}
+          {% if aviso.estado != 'ARCHIVADO' %}
+            <button class="btn btn-outline-secondary" name="accion" value="archivar">Archivar</button>
+          {% endif %}
+        </form>
+      </div>
+    </article>
+  </div>
+</div>
+{% endblock %}

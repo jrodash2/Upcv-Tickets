@@ -892,3 +892,77 @@ class ConstanciaDisponibilidad(models.Model):
     def __str__(self):
         return f"Constancia {self.numero} - Solicitud {self.solicitud_id}"
     
+
+
+class AvisoCompraQuerySet(models.QuerySet):
+    def vigentes(self, ahora=None):
+        ahora = ahora if ahora is not None else timezone.now()
+        return self.filter(
+            estado=AvisoCompra.Estado.PUBLICADO,
+            activo=True,
+            fecha_publicacion__lte=ahora,
+        ).filter(
+            models.Q(fecha_expiracion__isnull=True) | models.Q(fecha_expiracion__gt=ahora)
+        )
+
+    def por_prioridad(self):
+        prioridad = models.Case(
+            models.When(prioridad=AvisoCompra.Prioridad.URGENTE, then=models.Value(0)),
+            models.When(prioridad=AvisoCompra.Prioridad.IMPORTANTE, then=models.Value(1)),
+            default=models.Value(2),
+        )
+        return self.order_by(prioridad, '-fecha_publicacion', '-pk')
+
+    def con_lectura(self, usuario):
+        return self.annotate(leido=models.Exists(
+            AvisoCompraLectura.objects.filter(aviso_id=models.OuterRef('pk'), usuario=usuario)
+        ))
+
+
+class AvisoCompra(models.Model):
+    class Prioridad(models.TextChoices):
+        INFORMATIVO = 'INFORMATIVO', 'Informativo'
+        IMPORTANTE = 'IMPORTANTE', 'Importante'
+        URGENTE = 'URGENTE', 'Urgente'
+
+    class Estado(models.TextChoices):
+        BORRADOR = 'BORRADOR', 'Borrador'
+        PUBLICADO = 'PUBLICADO', 'Publicado'
+        ARCHIVADO = 'ARCHIVADO', 'Archivado'
+
+    titulo = models.CharField(max_length=200)
+    contenido = models.TextField()
+    prioridad = models.CharField(max_length=12, choices=Prioridad.choices, default=Prioridad.INFORMATIVO)
+    publicado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='avisos_compras_publicados',
+    )
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+    fecha_publicacion = models.DateTimeField(null=True, blank=True)
+    fecha_expiracion = models.DateTimeField(null=True, blank=True)
+    activo = models.BooleanField(default=True)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.BORRADOR)
+
+    objects = AvisoCompraQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['-fecha_creacion', '-pk']
+        indexes = [
+            models.Index(fields=['estado', 'activo', 'fecha_publicacion'], name='compras_aviso_vigencia_idx'),
+        ]
+
+    def __str__(self):
+        return self.titulo
+
+
+class AvisoCompraLectura(models.Model):
+    aviso = models.ForeignKey(AvisoCompra, on_delete=models.CASCADE, related_name='lecturas')
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='lecturas_avisos_compras',
+    )
+    fecha_lectura = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['aviso', 'usuario'], name='compras_aviso_usuario_unico'),
+        ]

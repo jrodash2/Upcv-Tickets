@@ -1,0 +1,85 @@
+{% extends 'scompras/base.html' %}
+{% block title %}Administración de Avisos de Compras{% endblock %}
+{% block content %}
+<div class="page-body">
+  <div class="container-fluid py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <h1 class="h4 mb-0">Administración de Avisos de Compras</h1>
+      <a class="btn btn-primary" href="{% url 'scompras:avisos_nuevo' %}"><i class="fa fa-plus me-1" aria-hidden="true"></i> Nuevo aviso</a>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-xl-3"><div class="card h-100 mb-0"><div class="card-body py-3"><div>Total de avisos</div><strong class="fs-3">{{ resumen.total }}</strong></div></div></div>
+      <div class="col-6 col-xl-3"><div class="card h-100 mb-0"><div class="card-body py-3"><div>Publicados y vigentes</div><strong class="fs-3">{{ resumen.vigentes }}</strong></div></div></div>
+      <div class="col-6 col-xl-3"><div class="card h-100 mb-0"><div class="card-body py-3"><div>Borradores</div><strong class="fs-3">{{ resumen.borradores }}</strong></div></div></div>
+      <div class="col-6 col-xl-3"><div class="card h-100 mb-0"><div class="card-body py-3"><div>Archivados</div><strong class="fs-3">{{ resumen.archivados }}</strong></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <form class="row g-3 align-items-end mb-4" method="get">
+          <div class="col-md">
+            <label for="avisos-q" class="form-label">Buscar</label>
+            <input id="avisos-q" name="q" class="form-control" value="{{ busqueda }}" maxlength="200" type="search">
+          </div>
+          <div class="col-md">
+            <label for="avisos-estado" class="form-label">Estado</label>
+            <select id="avisos-estado" name="estado" class="form-select">
+              <option value="">Todos los estados</option>
+              {% for valor, etiqueta in estados %}<option value="{{ valor }}"{% if estado == valor %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md">
+            <label for="avisos-prioridad" class="form-label">Prioridad</label>
+            <select id="avisos-prioridad" name="prioridad" class="form-select">
+              <option value="">Todas las prioridades</option>
+              {% for valor, etiqueta in prioridades %}<option value="{{ valor }}"{% if prioridad == valor %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md">
+            <label for="avisos-orden" class="form-label">Ordenar por</label>
+            <select id="avisos-orden" name="orden" class="form-select">
+              <option value="recientes">Más recientes</option>
+              <option value="antiguos"{% if orden == 'antiguos' %} selected{% endif %}>Más antiguos</option>
+              <option value="prioridad"{% if orden == 'prioridad' %} selected{% endif %}>Prioridad</option>
+              <option value="titulo"{% if orden == 'titulo' %} selected{% endif %}>Título</option>
+            </select>
+          </div>
+          <div class="col-md-auto"><button type="submit" class="btn btn-outline-primary">Filtrar</button></div>
+        </form>
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead><tr><th scope="col">Título</th><th scope="col">Prioridad</th><th scope="col">Publicación</th><th scope="col">Expiración</th><th scope="col">Estado</th><th scope="col">Publicado por</th><th scope="col">Lecturas</th><th scope="col">Acciones</th></tr></thead>
+            <tbody>
+            {% for aviso in pagina %}
+              <tr>
+                <th scope="row" class="text-break">{{ aviso.titulo }}</th>
+                <td>{% include 'scompras/avisos/prioridad.html' %}</td>
+                <td>{{ aviso.fecha_publicacion|date:'SHORT_DATETIME_FORMAT'|default:'—' }}</td>
+                <td>{{ aviso.fecha_expiracion|date:'SHORT_DATETIME_FORMAT'|default:'—' }}</td>
+                <td>{{ aviso.get_estado_display }}{% if aviso.estado == 'PUBLICADO' and not aviso.activo %}<br><small>Desactivado</small>{% endif %}</td>
+                <td>{% if aviso.publicado_por %}{{ aviso.publicado_por.get_full_name|default:aviso.publicado_por.get_username }}{% else %}—{% endif %}</td>
+                <td>{{ aviso.total_lecturas }}</td>
+                <td>
+                  <div class="d-flex gap-2 flex-wrap">
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'scompras:avisos_detalle_admin' aviso.pk %}">Ver</a>
+                    {% if aviso.estado == 'BORRADOR' %}<a class="btn btn-outline-primary btn-sm" href="{% url 'scompras:avisos_editar' aviso.pk %}">Editar o publicar</a>{% endif %}
+                    <a class="btn btn-outline-secondary btn-sm" href="{% url 'scompras:avisos_lecturas' aviso.pk %}">Lecturas</a>
+                    {% if aviso.estado != 'ARCHIVADO' %}
+                    <form method="post" action="{% url 'scompras:avisos_accion' aviso.pk %}">
+                      {% csrf_token %}<button class="btn btn-outline-secondary btn-sm" name="accion" value="archivar">Archivar</button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="8">No se encontraron avisos.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include 'scompras/avisos/pagina.html' %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

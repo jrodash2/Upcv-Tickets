@@ -1,0 +1,9 @@
+{% if avisos.es_destinatario %}
+<li>
+  <a href="{% url 'scompras:avisos_bandeja' %}" class="d-inline-flex align-items-center gap-1 text-nowrap">
+    <i class="fa fa-bell-o" aria-hidden="true"></i>
+    <span class="visually-hidden">Avisos pendientes</span>
+    <span class="badge bg-primary" id="compras-avisos-contador" aria-live="polite">{{ avisos.pendientes }}</span>
+  </a>
+</li>
+{% endif %}

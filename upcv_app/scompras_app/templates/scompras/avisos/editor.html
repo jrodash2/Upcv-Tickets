@@ -1,0 +1,29 @@
+{% extends 'scompras/base.html' %}
+{% block title %}{% if aviso %}Editar borrador{% else %}Nuevo aviso{% endif %}{% endblock %}
+{% block content %}
+<div class="page-body">
+  <div class="container-fluid py-4">
+    <div class="card">
+      <div class="card-header"><h1 class="h4 mb-0">{% if aviso %}Editar borrador{% else %}Nuevo aviso de Compras{% endif %}</h1></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="text-danger">{{ formulario.non_field_errors }}</div>
+          {% for campo in formulario %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+              {{ campo }}
+              {% if campo.name == 'fecha_publicacion' %}<p class="form-text">Deja la fecha vacía para publicar ahora o elige una fecha futura para programarlo.</p>{% endif %}
+              {% if campo.name == 'fecha_expiracion' %}<p class="form-text">Opcional. El aviso dejará de mostrarse en esa fecha y hora.</p>{% endif %}
+              <div class="text-danger">{{ campo.errors }}</div>
+            </div>
+          {% endfor %}
+          <button class="btn btn-outline-primary" type="submit" name="accion" value="borrador">Guardar borrador</button>
+          <button class="btn btn-primary" type="submit" name="accion" value="publicar">Publicar aviso</button>
+          <a class="btn btn-link" href="{% url 'scompras:avisos_panel' %}">Cancelar</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

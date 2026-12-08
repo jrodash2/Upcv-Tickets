@@ -1,0 +1,37 @@
+{% extends 'scompras/base.html' %}
+{% block title %}Seguimiento de Lectura{% endblock %}
+{% block content %}
+<div class="page-body">
+  <div class="container-fluid py-4">
+    <a href="{% url 'scompras:avisos_detalle_admin' aviso.pk %}">Volver al aviso</a>
+    <div class="card mt-3">
+      <div class="card-header"><h1 class="h4 mb-1">Seguimiento de Lectura</h1><p class="mb-0 text-break">{{ aviso.titulo }}</p></div>
+      <div class="card-body">
+        <dl class="row g-3 mb-4">
+          <div class="col-6 col-md-3"><dt>Destinatarios activos</dt><dd class="h4">{{ total }}</dd></div>
+          <div class="col-6 col-md-3"><dt>Leídos</dt><dd class="h4">{{ leidos }}</dd></div>
+          <div class="col-6 col-md-3"><dt>Pendientes</dt><dd class="h4">{{ pendientes }}</dd></div>
+          <div class="col-6 col-md-3"><dt>Porcentaje de lectura</dt><dd class="h4">{{ porcentaje }} %</dd></div>
+        </dl>
+        {% if historicas %}
+          <div class="mb-3">
+            {% if ver_historicas %}<a href="?">Ver destinatarios activos</a>{% else %}<a href="?historicas=1">Ver otras lecturas registradas ({{ historicas }})</a>{% endif %}
+          </div>
+        {% endif %}
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead><tr><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Estado de lectura</th><th scope="col">Fecha de lectura</th></tr></thead>
+            <tbody>
+            {% for usuario in pagina %}
+              <tr><td>{{ usuario.get_full_name|default:'—' }}</td><th scope="row">{{ usuario.get_username }}</th>
+                <td>{% if usuario.fecha_lectura %}Leído{% else %}Pendiente{% endif %}</td><td>{{ usuario.fecha_lectura|default:'—' }}</td></tr>
+            {% empty %}<tr><td colspan="4">No hay usuarios en esta lista.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include 'scompras/avisos/pagina.html' %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

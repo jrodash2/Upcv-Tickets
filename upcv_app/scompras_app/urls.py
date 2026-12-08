@@ -1,6 +1,6 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
-from . import views, solicitud_admin
+from . import avisos, views, solicitud_admin
 from django.urls import reverse_lazy
 
 
@@ -11,6 +11,15 @@ app_name = 'scompras'
 handler403 = 'scompras_app.views.acceso_denegado'  # Asegúrate que el nombre de tu app sea correcto
 
 urlpatterns = [
+    path('avisos/', avisos.bandeja, name='avisos_bandeja'),
+    path('avisos/pendientes/', avisos.pendientes, name='avisos_pendientes'),
+    path('avisos/<int:pk>/leer/', avisos.leer, name='avisos_leer'),
+    path('avisos/administracion/', avisos.panel, name='avisos_panel'),
+    path('avisos/administracion/nuevo/', avisos.editor, name='avisos_nuevo'),
+    path('avisos/administracion/<int:pk>/', avisos.detalle_admin, name='avisos_detalle_admin'),
+    path('avisos/administracion/<int:pk>/editar/', avisos.editor, name='avisos_editar'),
+    path('avisos/administracion/<int:pk>/accion/', avisos.accion_admin, name='avisos_accion'),
+    path('avisos/administracion/<int:pk>/lecturas/', avisos.lecturas, name='avisos_lecturas'),
     path('administracion-solicitudes/', solicitud_admin.pagina, name='administracion_solicitudes'),
     path('administracion-solicitudes/opciones/', solicitud_admin.opciones, name='administracion_solicitudes_opciones'),
     path('administracion-solicitudes/detalle/', solicitud_admin.detalle, name='administracion_solicitudes_detalle'),

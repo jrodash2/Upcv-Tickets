@@ -1,0 +1,29 @@
+{% extends 'scompras/base.html' %}
+{% block title %}Avisos de Compras{% endblock %}
+{% block content %}
+<div class="page-body">
+  <div class="container-fluid py-4">
+    <h1 class="h4 mb-4">Avisos y Comunicados de Compras</h1>
+    <div class="card"><div class="card-body">
+      {% for aviso in pagina %}
+        <details class="border-bottom py-3">
+          <summary class="text-break">
+            <span class="fw-semibold me-2">{{ aviso.titulo }}</span>
+            {% include 'scompras/avisos/prioridad.html' %}
+            {% if aviso.leido %}<span class="badge bg-secondary">Leído</span>{% else %}<span class="badge bg-primary">Pendiente</span>{% endif %}
+            <small class="d-inline-block text-muted ms-2">{{ aviso.fecha_publicacion|date:'SHORT_DATETIME_FORMAT' }}</small>
+          </summary>
+          {% if aviso.publicado_por %}<p class="text-muted small mt-3 mb-0">Publicado por {{ aviso.publicado_por.get_full_name|default:aviso.publicado_por.get_username }}</p>{% endif %}
+          <p class="text-break mt-3" style="white-space: pre-wrap">{{ aviso.contenido }}</p>
+          {% if not aviso.leido %}
+          <form method="post" action="{% url 'scompras:avisos_leer' aviso.pk %}">{% csrf_token %}<button class="btn btn-primary btn-sm">Marcar como leído</button></form>
+          {% endif %}
+        </details>
+      {% empty %}
+        <p class="mb-0">No hay avisos vigentes.</p>
+      {% endfor %}
+      {% include 'scompras/avisos/pagina.html' %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

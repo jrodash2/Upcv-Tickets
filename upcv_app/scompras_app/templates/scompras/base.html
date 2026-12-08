@@ -1,4 +1,4 @@
-{% load static %}
+{% load static avisos_compras %}
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -136,7 +136,9 @@
         
           </div>
           <div class="nav-right col-xxl-7 col-xl-6 col-md-7 col-8 pull-right right-header p-0 ms-auto">
-            <ul class="nav-menus"> 
+            <ul class="nav-menus">
+              {% avisos_encabezado as avisos %}
+              {% include "scompras/avisos/campana.html" %}
               <li class="d-md-block d-none"> 
                 
               </li>
@@ -260,6 +262,7 @@
                     <h6></h6>
                   </div>
                 </li>
+                {% include "scompras/avisos/menu.html" %}
                 <li class="s">
                   <div>
                     <h6 ></h6>
@@ -545,5 +548,6 @@ document.addEventListener('mousemove', e => {
 </script>
   
 
+    {% include "scompras/avisos/modal.html" %}
   </body>
 </html>

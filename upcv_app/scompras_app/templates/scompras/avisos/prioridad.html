@@ -1,0 +1,1 @@
+<span class="badge {% if aviso.prioridad == 'URGENTE' %}bg-danger{% elif aviso.prioridad == 'IMPORTANTE' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">{{ aviso.get_prioridad_display }}</span>
