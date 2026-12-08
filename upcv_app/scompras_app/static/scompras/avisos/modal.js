@@ -33,6 +33,30 @@
     let enAccion = false;
     let revision = 0;
     let timer;
+    const intervaloRecordatorio = 5 * 60 * 1000;
+    const claveRecordatorio = `scompras-avisos-recordatorio:${dialogo.dataset.usuario}`;
+    let recordatorio = null;
+    try {
+        recordatorio = Number(sessionStorage.getItem(claveRecordatorio)) || null;
+    } catch {
+        // El recordatorio sigue disponible en la página si el almacenamiento está bloqueado.
+    }
+
+    function actualizarRecordatorio(fecha) {
+        recordatorio = fecha;
+        try {
+            if (fecha === null) sessionStorage.removeItem(claveRecordatorio);
+            else sessionStorage.setItem(claveRecordatorio, String(fecha));
+        } catch {
+            // Se conserva la fecha en memoria.
+        }
+    }
+
+    function actualizarContador(pendientes) {
+        contador.textContent = pendientes;
+        if (!pendientes && recordatorio !== null) actualizarRecordatorio(null);
+        if (pendientes && recordatorio === null) actualizarRecordatorio(Date.now() + intervaloRecordatorio);
+    }
 
     async function consultar(url) {
         const respuesta = await fetch(url, { headers: encabezados, redirect: 'manual' });
@@ -46,7 +70,7 @@
     }
 
     function mostrarAviso({ aviso, pendientes }) {
-        contador.textContent = pendientes;
+        actualizarContador(pendientes);
         avisoActual = aviso;
         if (!aviso) return;
 
@@ -74,7 +98,12 @@
         try {
             const { avisos } = await consultar(resumenUrl);
             if (revision !== version) return;
-            contador.textContent = avisos.length;
+            actualizarContador(avisos.length);
+            if (recordatorio !== null && Date.now() >= recordatorio && !document.hidden
+                && !document.body.classList.contains('modal-open')) {
+                await abrirModal();
+                return;
+            }
 
             const nuevos = avisos.filter(aviso => !conocidos.has(aviso.id));
             conocidos = new Set(avisos.map(aviso => aviso.id));
@@ -130,7 +159,10 @@
         abrirModal().catch(() => window.location.assign(campana.href));
     });
     dialogo.addEventListener('shown.bs.modal', () => campos.titulo.focus());
-    dialogo.addEventListener('hidden.bs.modal', () => campana.focus({ preventScroll: true }));
+    dialogo.addEventListener('hidden.bs.modal', () => {
+        if (recordatorio !== null) actualizarRecordatorio(Date.now() + intervaloRecordatorio);
+        campana.focus({ preventScroll: true });
+    });
 
     formulario.addEventListener('submit', async evento => {
         evento.preventDefault();
@@ -165,6 +197,7 @@
         }
     });
 
+    actualizarContador(conocidos.size);
     timer = window.setInterval(sondear, 15000);
     document.addEventListener('visibilitychange', sondear);
     window.addEventListener('focus', sondear);

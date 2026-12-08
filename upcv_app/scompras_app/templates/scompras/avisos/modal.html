@@ -2,7 +2,7 @@
 {% if avisos.es_destinatario %}
 {{ avisos.ids_pendientes|json_script:"compras-avisos-iniciales" }}
 <div class="modal fade aviso-modal" id="compras-avisos-modal" tabindex="-1" aria-labelledby="compras-aviso-titulo" aria-hidden="true"
-     data-autoinicio="{{ avisos.mostrar_modal|yesno:'true,false' }}" data-pendientes-url="{% url 'scompras:avisos_pendientes' %}">
+     data-usuario="{{ request.user.pk }}" data-autoinicio="{{ avisos.mostrar_modal|yesno:'true,false' }}" data-pendientes-url="{% url 'scompras:avisos_pendientes' %}">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <form class="modal-content" method="post">
       {% csrf_token %}
