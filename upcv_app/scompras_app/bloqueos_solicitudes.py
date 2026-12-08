@@ -7,12 +7,13 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .models import BloqueoSolicitudesCompra
+from .models import BloqueoSolicitudesCompra, UsuarioDepartamento
 from .permissions import is_admin_group, is_in_group
 
 
@@ -25,9 +26,14 @@ class UsuariosHabilitadosForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         usuario = get_user_model()
+        asignaciones = UsuarioDepartamento.objects.select_related('departamento', 'seccion').order_by(
+            'departamento__nombre', 'seccion__nombre', 'pk',
+        )
         self.fields['usuarios_habilitados'].queryset = usuario.objects.filter(
             is_active=True, groups__name='scompras',
-        ).order_by(usuario.USERNAME_FIELD)
+        ).prefetch_related(
+            Prefetch('usuariodepartamento_set', queryset=asignaciones, to_attr='ubicaciones_compras'),
+        ).order_by('first_name', 'last_name', usuario.USERNAME_FIELD)
 
 
 class BloqueoSolicitudesCompraForm(UsuariosHabilitadosForm):

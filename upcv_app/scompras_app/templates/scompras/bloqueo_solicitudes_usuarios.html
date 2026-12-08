@@ -1,12 +1,40 @@
-<fieldset class="mb-3">
+{% load static %}
+<fieldset class="mb-3" data-selector-usuarios>
   <legend class="h6">Usuarios habilitados</legend>
   <p class="text-muted mb-2">Marca a quienes podrán crear solicitudes durante este período. Si se superponen bloqueos, el usuario debe estar habilitado en cada uno.</p>
   {{ form.usuarios_habilitados.errors }}
-  <div class="border rounded p-2 overflow-auto" style="max-height: 14rem">
+
+  <div class="mb-2" data-filtro-usuarios hidden>
+    <label for="buscar-usuarios-habilitados" class="form-label mb-1">Buscar por nombre, usuario o ubicación</label>
+    <input type="search" id="buscar-usuarios-habilitados" class="form-control form-control-sm"
+           aria-controls="lista-usuarios-habilitados" autocomplete="off">
+    <p class="small text-muted mt-1 mb-0" data-total-usuarios aria-live="polite"></p>
+  </div>
+
+  <div id="lista-usuarios-habilitados" class="border rounded overflow-auto" style="max-height: 18rem">
     {% for opcion in form.usuarios_habilitados %}
-      <div>{{ opcion }}</div>
+      {% with usuario=opcion.data.value.instance %}
+        <div class="border-bottom" data-usuario-opcion>
+          <label class="d-flex align-items-start gap-2 px-3 py-2 mb-0" for="{{ opcion.id_for_label }}">
+            <span class="mt-1">{{ opcion.tag }}</span>
+            <span>
+              <strong class="d-block">{{ usuario.get_full_name|default:usuario.get_username }}</strong>
+              {% if usuario.get_full_name %}<span class="d-block small text-muted">@{{ usuario.get_username }}</span>{% endif %}
+              <span class="d-block small text-muted">
+                {% for ubicacion in usuario.ubicaciones_compras %}
+                  <span class="d-block">{{ ubicacion.departamento.nombre }}{% if ubicacion.seccion %} · {{ ubicacion.seccion.nombre }}{% endif %}</span>
+                {% empty %}
+                  Sin ubicación asignada
+                {% endfor %}
+              </span>
+            </span>
+          </label>
+        </div>
+      {% endwith %}
     {% empty %}
-      <p class="mb-0">No hay usuarios activos en el grupo scompras.</p>
+      <p class="p-3 mb-0">No hay usuarios activos en el grupo scompras.</p>
     {% endfor %}
+    <p class="p-3 mb-0" data-usuarios-sin-resultados hidden>No se encontraron usuarios con esa búsqueda.</p>
   </div>
 </fieldset>
+<script defer src="{% static 'scompras/bloqueos/selector_usuarios.js' %}"></script>

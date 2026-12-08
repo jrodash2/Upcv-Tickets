@@ -141,3 +141,26 @@ class BloqueosSolicitudesTests(TestCase):
         self.assertEqual(self.client.get(solicitudes).status_code, 403)
         segundo.usuarios_habilitados.add(self.solicitante)
         self.assertEqual(self.client.get(solicitudes).status_code, 200)
+
+    def test_selector_muestra_nombre_completo_y_ubicaciones(self):
+        self.solicitante.first_name = 'María José'
+        self.solicitante.last_name = 'López'
+        self.solicitante.save(update_fields=['first_name', 'last_name'])
+        UsuarioDepartamento.objects.create(usuario=self.solicitante, departamento=self.depto)
+        sin_ubicacion = get_user_model().objects.create_user('sin-ubicacion')
+        sin_ubicacion.groups.add(Group.objects.get(name='scompras'))
+        bloqueo = self.registrar_bloqueo()
+        bloqueo.usuarios_habilitados.add(self.solicitante)
+
+        self.client.force_login(self.administrador)
+        for ruta in (
+            reverse('scompras:bloqueos_solicitudes'),
+            reverse('scompras:bloqueo_solicitudes_excepciones', args=[bloqueo.pk]),
+        ):
+            respuesta = self.client.get(ruta)
+            self.assertContains(respuesta, 'María José López')
+            self.assertContains(respuesta, '@solicitante-bloqueado')
+            self.assertContains(respuesta, 'Departamento de prueba · Sección de prueba')
+            self.assertContains(respuesta, 'Sin ubicación asignada')
+            self.assertContains(respuesta, 'selector_usuarios.js')
+        self.assertContains(respuesta, 'checked')
