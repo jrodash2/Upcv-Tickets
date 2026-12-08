@@ -12,6 +12,7 @@ app_name = 'scompras'
 handler403 = 'scompras_app.views.acceso_denegado'  # Asegúrate que el nombre de tu app sea correcto
 
 urlpatterns = [
+    path("administracion-solicitudes/excel/ubicacion/<int:seccion_id>/", exportar_solicitudes, name="exportar_solicitudes_seccion_excel"),
     path("administracion-solicitudes/excel/", exportar_solicitudes, name="exportar_solicitudes_excel"),
     path('configuracion/bloqueos-solicitudes/', bloqueos_solicitudes.configurar, name='bloqueos_solicitudes'),
     path('configuracion/bloqueos-solicitudes/<int:pk>/excepciones/', bloqueos_solicitudes.editar_excepciones, name='bloqueo_solicitudes_excepciones'),

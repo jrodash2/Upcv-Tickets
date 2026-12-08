@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from openpyxl import load_workbook
 
-from .models import Departamento, Insumo, InsumoSolicitud, Seccion, Servicio, ServicioSolicitud, SolicitudCompra
+from .models import Departamento, Insumo, InsumoSolicitud, Seccion, Servicio, ServicioSolicitud, SolicitudCompra, UsuarioDepartamento
 
 
 class ReporteSolicitudesTests(TestCase):
@@ -61,3 +61,50 @@ class ReporteSolicitudesTests(TestCase):
         self.assertEqual(libro['Insumos vinculados']['C2'].value, '001')
         self.assertEqual(libro['Servicios']['K2'].value, '=2+2')
         self.assertEqual(libro['Servicios']['K2'].data_type, 's')
+
+    def test_reporte_de_ubicacion_filtra_todas_las_hojas(self):
+        otra = Seccion.objects.create(nombre='Otra ubicación', departamento=self.solicitud.seccion.departamento)
+        externa = SolicitudCompra.objects.bulk_create([
+            SolicitudCompra(usuario=self.otro, seccion=otra, descripcion='Solicitud de otra sección'),
+        ])[0]
+        detalle = InsumoSolicitud.objects.get(solicitud=self.solicitud)
+        InsumoSolicitud.objects.create(solicitud=externa, insumo=detalle.insumo, cantidad=77)
+        externa.insumos.add(detalle.insumo)
+        ServicioSolicitud.objects.create(
+            solicitud=externa, servicio=ServicioSolicitud.objects.get(solicitud=self.solicitud).servicio, cantidad=99,
+        )
+        url = reverse('scompras:exportar_solicitudes_seccion_excel', args=[self.solicitud.seccion_id])
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(url)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertIn(f'ubicacion-{self.solicitud.seccion_id}', respuesta['Content-Disposition'])
+        libro = load_workbook(BytesIO(b''.join(respuesta.streaming_content)))
+        self.addCleanup(libro.close)
+        self.assertEqual(libro['Solicitudes'].max_row, 3)
+        for hoja in ('Insumos', 'Insumos vinculados', 'Servicios'):
+            with self.subTest(hoja=hoja):
+                self.assertEqual(libro[hoja].max_row, 2)
+                self.assertEqual(libro[hoja]['A2'].value, self.solicitud.pk)
+        inexistente = reverse('scompras:exportar_solicitudes_seccion_excel', args=[999999])
+        self.assertEqual(self.client.get(inexistente).status_code, 404)
+
+    def test_vistas_de_ubicacion_sin_tabla_repetida_y_con_boton_restringido(self):
+        seccion = self.solicitud.seccion
+        self.otro.groups.add(Group.objects.get_or_create(name='scompras')[0])
+        UsuarioDepartamento.objects.create(usuario=self.otro, departamento=seccion.departamento, seccion=seccion)
+        detalle = reverse('scompras:detalle_seccion', args=[seccion.departamento_id, seccion.pk])
+        usuario = reverse('scompras:detalle_seccion_usuario')
+        descarga = reverse('scompras:exportar_solicitudes_seccion_excel', args=[seccion.pk])
+        for cuenta, rutas in ((self.admin, (detalle,)), (self.otro, (detalle, usuario))):
+            self.client.force_login(cuenta)
+            for ruta in rutas:
+                respuesta = self.client.get(ruta)
+                self.assertContains(respuesta, 'id="crear-solicitud-titulo"')
+                self.assertContains(respuesta, 'Todas las Solicitudes')
+                self.assertNotContains(respuesta, 'id="solicitudesTable"')
+                if cuenta == self.admin:
+                    self.assertContains(respuesta, descarga)
+                else:
+                    self.assertNotContains(respuesta, descarga)

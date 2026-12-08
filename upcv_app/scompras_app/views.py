@@ -389,7 +389,6 @@ def detalle_seccion(request, departamento_id, seccion_id):
     else:
         form = SolicitudCompraFormcrear()
 
-    solicitudes = SolicitudCompra.objects.filter(seccion=seccion).order_by('-fecha_solicitud')[:10]
     secciones = seccion.departamento.secciones.filter(activo=True)
     todas_solicitudes = SolicitudCompra.objects.filter(seccion=seccion).order_by('-fecha_solicitud')
 
@@ -398,7 +397,6 @@ def detalle_seccion(request, departamento_id, seccion_id):
         'seccion': seccion,
         'bloqueo_creacion': bloqueo_para(user) if es_scompras else None,
         'form': form,
-        'solicitudes': solicitudes,
         'todas_solicitudes': todas_solicitudes, 
         'secciones': secciones,
         'es_presupuesto': es_presupuesto_usuario,
@@ -441,7 +439,6 @@ def detalle_seccion_usuario(request):
         form = SolicitudCompraFormcrear()
 
     # Datos a mostrar
-    solicitudes = SolicitudCompra.objects.filter(seccion=seccion).order_by('-fecha_solicitud')[:10]
     todas_solicitudes = SolicitudCompra.objects.filter(seccion=seccion).order_by('-fecha_solicitud')
     secciones = departamento.secciones.filter(activo=True)
 
@@ -449,7 +446,6 @@ def detalle_seccion_usuario(request):
         'seccion': seccion,
         'departamento': departamento,
         'form': form,
-        'solicitudes': solicitudes,
         'todas_solicitudes': todas_solicitudes,
         'secciones': secciones,
         'es_presupuesto': es_presupuesto_usuario,

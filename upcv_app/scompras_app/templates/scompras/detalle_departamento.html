@@ -46,6 +46,11 @@
                   <h5 class="text-center">{{ sec.nombre }}</h5>
                 </div>
               </a>
+              {% if es_administrador %}
+                <a class="btn btn-outline-primary btn-sm mt-2" href="{% url 'scompras:exportar_solicitudes_seccion_excel' sec.pk %}" aria-label="Descargar reporte de {{ sec.nombre }}">
+                  <i class="fa fa-download me-1" aria-hidden="true"></i> Descargar Excel
+                </a>
+              {% endif %}
             {% else %}
               <!-- Sección sin acceso -->
               <div class="feature-box common-card bg-light text-muted border">

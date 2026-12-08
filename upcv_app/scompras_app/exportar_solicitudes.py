@@ -3,6 +3,7 @@ from tempfile import TemporaryFile
 
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
@@ -14,7 +15,7 @@ from openpyxl.utils import get_column_letter
 
 from .models import (
     AuditoriaSolicitudCompra, CDP, ConstanciaDisponibilidad, InsumoSolicitud,
-    ServicioSolicitud, SolicitudCompra, SolicitudPasoEstado,
+    Seccion, ServicioSolicitud, SolicitudCompra, SolicitudPasoEstado,
 )
 from .permissions import is_admin_group
 
@@ -102,7 +103,7 @@ def crear_hoja(libro, nombre, encabezados):
     return hoja
 
 
-def guardar_excel(destino):
+def guardar_excel(destino, *, seccion=None):
     libro = Workbook(write_only=True)
     textos = None
     for nombre, modelo, columnas in HOJAS:
@@ -111,6 +112,13 @@ def guardar_excel(destino):
         registros = modelo.objects.order_by('pk')
         if modelo is AuditoriaSolicitudCompra:
             registros = registros.filter(solicitud__isnull=False)
+        if seccion is not None:
+            if modelo is SolicitudCompra:
+                registros = registros.filter(seccion=seccion)
+            elif modelo is SolicitudCompra.insumos.through:
+                registros = registros.filter(solicitudcompra__seccion=seccion)
+            else:
+                registros = registros.filter(solicitud__seccion=seccion)
         fila_excel = 1
         for fila_excel, registro in enumerate(registros.values_list(*campos).iterator(chunk_size=1000), start=2):
             celdas = []
@@ -135,16 +143,18 @@ def guardar_excel(destino):
 
 @never_cache
 @require_GET
-def exportar_solicitudes(request):
+def exportar_solicitudes(request, seccion_id=None):
     if not is_admin_group(request.user):
         raise PermissionDenied
+    seccion = get_object_or_404(Seccion, pk=seccion_id) if seccion_id is not None else None
+    ubicacion = f'-ubicacion-{seccion.pk}' if seccion is not None else ''
     archivo = TemporaryFile()
     try:
-        guardar_excel(archivo)
+        guardar_excel(archivo, seccion=seccion)
         archivo.seek(0)
         return FileResponse(
             archivo, as_attachment=True, content_type=TIPO_XLSX,
-            filename=f'solicitudes-de-compra-{timezone.localdate():%Y-%m-%d}.xlsx',
+            filename=f'solicitudes-de-compra{ubicacion}-{timezone.localdate():%Y-%m-%d}.xlsx',
         )
     except Exception:
         archivo.close()

@@ -27,155 +27,21 @@
       </div>
     </div>
 
-    <!-- Contenido principal -->
-    <div class="row mt-4">
-
-      <!-- Formulario: ocupa 4 columnas -->
-      <div class="col-xl-4 col-lg-4 col-md-12 col-sm-12 mb-4">
-        <div class="feature-box common-card bg-feature no-bg-hover card-hover shadow">
-          <div class="feature-icon">
-            <img src="{% static 'assets/images/landing/feature-icon/4.svg' %}" alt="form-icon">
-          </div>
-   
-{% if not es_presupuesto %}
-<form method="post">
-  {% csrf_token %}
-
-<!-- Descripción: ancho completo con label personalizado -->
-<div class="form-group">
-  <label for="{{ form.descripcion.id_for_label }}" class="custom-label">
-    Justificación
-  </label>
-  {{ form.descripcion }}
-  {% if form.descripcion.errors %}
-    <div class="text-danger">{{ form.descripcion.errors }}</div>
-  {% endif %}
-</div>
-
-
-<!-- Contenedor fila para dos columnas -->
-<div class="row">
-
-  <!-- Columna izquierda -->
-  <div class="col-6">
-    <div class="mb-3">
-      {{ form.producto.label_tag }}
-      {{ form.producto }}
-      {% if form.producto.errors %}
-        <div class="text-danger">{{ form.producto.errors }}</div>
-      {% endif %}
-    </div>
-
-    
-  </div>
-
-  <!-- Columna derecha -->
-  <div class="col-6">
-    <div class="mb-3">
-      {{ form.subproducto.label_tag }}
-      {{ form.subproducto }}
-      {% if form.subproducto.errors %}
-        <div class="text-danger">{{ form.subproducto.errors }}</div>
-      {% endif %}
-    </div>
-
-  </div>
-
-    <div class="mb-12">
-      {{ form.prioridad.label_tag }}
-      {{ form.prioridad }}
-      {% if form.prioridad.errors %}
-        <div class="text-danger">{{ form.prioridad.errors }}</div>
-      {% endif %}
-    </div>
-</div>
-
-
-
-  <!-- Botón centrado -->
-  <div class="text-center">
-    <button type="submit" class="btn btn-primary mt-3">Crear Solicitud</button>
-  </div>
-
-  </form>
-{% endif %}
-
-        </div>
-      </div>
-
-      <!-- Tabla: ocupa 8 columnas -->
-      <div class="col-xl-8 col-lg-8 col-md-12 col-sm-12 mb-4">
-        <div class="feature-box common-card bg-light no-bg-hover card-hover shadow">
-          <div class="feature-icon">
-            <img src="{% static 'assets/images/landing/feature-icon/4.svg' %}" alt="history-icon">
-          </div>
-          <h6 class="text-center mb-3">Ultimas 10 Solicitudes</h6>
-          {% if solicitudes %}
-            <div class="table-responsive">
-<table data-tabla-compras class="table table-striped" id="solicitudesTable">
-  <thead>
-    <tr>
-      <th>Correlativo</th>
-      <th>Fecha</th>
-      <th>Justificación</th>
-      <th>Estado</th>
-      <th>Creador</th> <!-- Nueva columna -->
-      <th>Acciones</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for solicitud in solicitudes %}
-      <tr>
-       <td>
-                <span style="display: block; line-height: 1.5; font-size: 16px; color: #0068ab; font-weight: 600;">
-                  {{ solicitud.codigo_correlativo }}
-                </span>
-       </td>
-        <td data-order="{{ solicitud.fecha_solicitud|date:'U' }}">{{ solicitud.fecha_solicitud|date:"d/m/Y H:i" }}</td>
-        <td class="compras-justificacion">{{ solicitud.descripcion }}</td>
-        <td>
-          {% if solicitud.estado == 'Creada' %}
-            <span class="badge bg-primary">Creada</span>
-          {% elif solicitud.estado == 'Rechazada' %}
-                     <span class="badge bg-secondary">
-    {% if solicitud.estado == 'Rechazada' %}
-        Anulada
-    {% else %}
-        {{ solicitud.estado }}
+    {% if not es_presupuesto %}
+      {% include 'scompras/partials/form_crear_solicitud.html' %}
     {% endif %}
-</span>
-          {% elif solicitud.estado == 'Finalizada' %}
-            <span class="badge bg-success">Finalizada</span>
-          {% else %}
-            <span class="badge bg-secondary">{{ solicitud.estado }}</span>
-          {% endif %}
-        </td>
-        <td>{{ solicitud.usuario.get_full_name|default:solicitud.usuario.username }}</td> <!-- Nombre completo -->
-        <td class="text-center">
-          <a href="{% url 'scompras:detalle_solicitud' solicitud.id %}" title="Ver detalles">
-            <i class="icon-eye"></i>
-          </a>
-        </td>
-      </tr>
-    {% endfor %}
-  </tbody>
-</table>
-
-            </div>
-          {% else %}
-            <p class="text-muted text-center">No hay solicitudes registradas para esta sección.</p>
-          {% endif %}
-        </div>
-      </div>
-
-    </div>
   </div>
 
 <!-- Tabla con todas las solicitudes -->
 <div class="container-fluid mt-3">
   <div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
       <h6 class="card-title mb-0">Todas las Solicitudes</h6>
+      {% if es_administrador %}
+        <a class="btn btn-primary" href="{% url 'scompras:exportar_solicitudes_seccion_excel' seccion.pk %}">
+          <i class="fa fa-download me-1" aria-hidden="true"></i> Descargar reporte de la ubicación
+        </a>
+      {% endif %}
     </div>
     <div class="card-body">
       {% if todas_solicitudes %}
