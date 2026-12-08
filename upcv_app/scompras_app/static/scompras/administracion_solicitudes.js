@@ -127,6 +127,9 @@
   }
   function rows(id, items, mapper) {
     const body = el(id);
+    const tabla = body.closest('table');
+    const paginar = id === 'detalle-insumos' || id === 'detalle-servicios';
+    if (paginar) window.tablasCompras?.desmontar(tabla);
     body.replaceChildren();
     items.forEach(item => addRow(body, mapper(item)));
     if (!items.length) {
@@ -135,6 +138,7 @@
       cell.textContent = 'Sin registros.';
       const row = document.createElement('tr'); row.append(cell); body.append(row);
     }
+    if (paginar) window.tablasCompras?.activar(tabla);
   }
   function renderDetail(data) {
     current = data;
@@ -153,9 +157,10 @@
       } else detail.textContent = value;
       general.append(term, detail);
     });
+    show(el('detalle-card'), true); show(el('historial-card'), true);
     rows('detalle-insumos', data.insumos, i => [i.codigo, `${i.nombre} / ${i.presentacion}`, i.cantidad, i.caracteristicas, i.especiales]);
     rows('detalle-servicios', data.servicios, s => [s.nombre, s.cantidad, s.caracteristicas, s.observacion]);
-    show(el('detalle-card'), true); show(el('historial-card'), true);
+    el('historial-q').value = '';
     loadHistory(1);
   }
   async function loadDetail(params) {
@@ -175,7 +180,8 @@
     show(el('historial-reintentar'), false);
     el('historial-anterior').disabled = true; el('historial-siguiente').disabled = true;
     try {
-      const data = await request(`${endpoint('historial', id)}?page=${page}`, {signal});
+      const filtros = new URLSearchParams({page, q: el('historial-q').value.trim()});
+      const data = await request(`${endpoint('historial', id)}?${filtros}`, {signal});
       if (signal.aborted || current?.id !== id) return;
       historyPage = data.page;
       rows('historial-rows', data.registros, r => [dateTime(r.fecha), r.usuario, r.campo,
@@ -214,6 +220,10 @@
     loadOptions(0);
   });
   el('reintentar-busqueda').addEventListener('click', () => retry?.());
+  el('historial-busqueda').addEventListener('submit', event => {
+    event.preventDefault();
+    loadHistory(1);
+  });
   el('historial-anterior').addEventListener('click', () => loadHistory(historyPage - 1));
   el('historial-siguiente').addEventListener('click', () => loadHistory(historyPage + 1));
   el('historial-reintentar').addEventListener('click', () => loadHistory(historyPage));

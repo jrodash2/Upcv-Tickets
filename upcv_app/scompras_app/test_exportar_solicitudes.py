@@ -1,0 +1,63 @@
+from io import BytesIO
+
+from django.contrib.auth.models import Group, User
+from django.test import TestCase
+from django.urls import reverse
+from openpyxl import load_workbook
+
+from .models import Departamento, Insumo, InsumoSolicitud, Seccion, Servicio, ServicioSolicitud, SolicitudCompra
+
+
+class ReporteSolicitudesTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user('admin-exporta')
+        cls.admin.groups.add(Group.objects.get_or_create(name='Administrador')[0])
+        cls.otro = User.objects.create_user('super-sin-grupo', is_staff=True, is_superuser=True)
+        departamento = Departamento.objects.create(id_departamento='reporte', nombre='Finanzas')
+        seccion = Seccion.objects.create(nombre='Almacén', departamento=departamento)
+        cls.justificacion = '=1+1\n' + ('Descripción extendida. ' * 1600) + 'palabrafinalúnica'
+        cls.solicitud = SolicitudCompra.objects.bulk_create([
+            SolicitudCompra(usuario=cls.otro, seccion=seccion, descripcion=cls.justificacion),
+            SolicitudCompra(usuario=cls.otro, seccion=seccion, descripcion='Otra justificación'),
+        ])[0]
+        insumo = Insumo.objects.create(
+            renglon=1, codigo_insumo='001', nombre='Papel', nombre_presentacion='Caja',
+            codigo_presentacion='002', cantidad_unidad_presentacion='100',
+        )
+        cls.solicitud.insumos.add(insumo)
+        InsumoSolicitud.objects.create(solicitud=cls.solicitud, insumo=insumo, cantidad=4)
+        servicio = Servicio.objects.create(concepto='Reparto', renglon='100', unidad_medida='Viaje')
+        ServicioSolicitud.objects.create(solicitud=cls.solicitud, servicio=servicio, cantidad=2, observacion='=2+2')
+
+    def test_listado_y_exportacion_requieren_grupo(self):
+        self.client.force_login(self.otro)
+        for nombre in ('exportar_solicitudes_excel', 'administracion_solicitudes_listado'):
+            self.assertEqual(self.client.get(reverse(f'scompras:{nombre}')).status_code, 403)
+
+    def test_tabla_busca_y_devuelve_la_justificacion_completa(self):
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse('scompras:administracion_solicitudes_listado'), {
+            'draw': 3, 'length': 1, 'search[value]': 'Almacén palabrafinalúnica',
+        }).json()
+        self.assertEqual(respuesta['draw'], 3)
+        self.assertEqual(respuesta['recordsTotal'], 2)
+        self.assertEqual(respuesta['recordsFiltered'], 1)
+        self.assertEqual(respuesta['data'][0]['justificacion'], self.justificacion)
+
+    def test_excel_exporta_detalles_y_conserva_texto_sin_formulas(self):
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse('scompras:exportar_solicitudes_excel'))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertIn('.xlsx', respuesta['Content-Disposition'])
+        libro = load_workbook(BytesIO(b''.join(respuesta.streaming_content)))
+        self.addCleanup(libro.close)
+        hoja = libro['Solicitudes']
+        self.assertEqual(hoja.max_row, 3)
+        self.assertEqual(hoja['T2'].data_type, 's')
+        fragmentos = [fila[-1] for fila in libro['Textos extensos'].iter_rows(min_row=2, values_only=True)]
+        self.assertEqual(''.join(fragmentos), self.justificacion)
+        self.assertEqual(libro['Insumos']['H2'].value, 4)
+        self.assertEqual(libro['Insumos vinculados']['C2'].value, '001')
+        self.assertEqual(libro['Servicios']['K2'].value, '=2+2')
+        self.assertEqual(libro['Servicios']['K2'].data_type, 's')

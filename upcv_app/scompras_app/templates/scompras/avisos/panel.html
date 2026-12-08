@@ -48,7 +48,7 @@
           <div class="col-md-auto"><button type="submit" class="btn btn-outline-primary btn-sm">Filtrar</button></div>
         </form>
         <div class="table-responsive avisos-panel-tabla" role="region" aria-label="Listado de avisos" tabindex="0">
-          <table class="table align-middle">
+          <table data-tabla-compras class="table align-middle">
             <thead><tr><th scope="col">Título</th><th scope="col">Prioridad</th><th scope="col">Publicación</th><th scope="col">Expiración</th><th scope="col">Estado</th><th scope="col">Publicado por</th><th scope="col">Lecturas</th><th scope="col">Acciones</th></tr></thead>
             <tbody>
             {% for aviso in pagina %}
@@ -79,7 +79,6 @@
             </tbody>
           </table>
         </div>
-        {% include 'scompras/avisos/pagina.html' %}
       </div>
     </div>
   </div>

@@ -1,0 +1,15 @@
+.compras-justificacion {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 15rem;
+}
+
+table[data-tabla-compras] th,
+table[data-solicitudes-listado] th {
+  font-weight: 600;
+}
+
+table[data-tabla-compras],
+table[data-solicitudes-listado] {
+  width: 100%;
+}

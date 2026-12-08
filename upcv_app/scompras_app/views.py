@@ -3197,6 +3197,15 @@ def insumos_json(request):
 
     total_count = Insumo.objects.count()
     filtered_count = queryset.count()
+    columnas = (
+        'renglon', 'codigo_insumo', 'nombre', 'caracteristicas',
+        'nombre_presentacion', 'cantidad_unidad_presentacion', 'codigo_presentacion',
+    )
+    columna = request.GET.get('order[0][column]')
+    orden = columnas[int(columna)] if columna in {'0', '1', '2', '3', '4', '5', '6'} else None
+    if orden and request.GET.get('order[0][dir]') == 'desc':
+        orden = '-' + orden
+    queryset = queryset.order_by(orden, 'pk') if orden else queryset.order_by('pk')
     queryset = queryset[start:start + length]
 
     data = [

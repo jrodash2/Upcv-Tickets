@@ -58,6 +58,7 @@
 <link rel="stylesheet" type="text/css" href="{% static 'assets/css/modal-theme-upcv.css' %}">
 <!-- Responsive css-->
 <link rel="stylesheet" type="text/css" href="{% static 'assets/css/responsive.css' %}">
+<link rel="stylesheet" href="{% static 'scompras/tablas.css' %}">
 </head>
   <body> 
 
@@ -464,5 +465,6 @@
       document.getElementById('currentYear').textContent = new Date().getFullYear();
     </script>
     {% include "scompras/avisos/modal.html" %}
-  </body>
+  <script defer src="{% static 'scompras/tablas.js' %}"></script>
+</body>
 </html>

@@ -6,8 +6,6 @@
 
 <!-- Cargar jQuery y DataTables -->
 <script src="{% static 'assets/js/jquery.min.js' %}"></script>
-<script src="{% static 'assets/js/datatable/datatables/jquery.dataTables.min.js' %}"></script>
-<script src="{% static 'assets/js/datatable/datatables/datatable.custom.js' %}"></script>
 
 <div class="page-body">
   <div class="container-fluid">
@@ -96,7 +94,7 @@
               <div class="mt-4">
                 <h5>Usuarios con Departamentos Asignados</h5>
                 <div class="table-responsive custom-scrollbar">
-                  <table class="display" id="basic-9">
+                  <table data-tabla-compras class="display" id="basic-9">
                     <thead>
                       <tr>
                         <th>ID</th>

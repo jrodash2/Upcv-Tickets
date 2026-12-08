@@ -993,6 +993,8 @@ $(document).ready(function () {
         }
         return cookieValue;
     }
+    const tablaAgregados = document.getElementById('tabla-insumos-agregados');
+    const insumosAgregados = window.tablasCompras.activar(tablaAgregados);
     const csrftoken = getCookie('csrftoken');
     const puedeEditarCaracteristica = {{ puede_editar_caracteristica|yesno:"true,false" }};
     let editableActual = null;
@@ -1303,7 +1305,7 @@ $(document).ready(function () {
     });
 
     /* === DATATABLE === */
-const tablaInsumos = $('#basic-1').DataTable({
+const tablaInsumos = window.tablasCompras.activar(document.getElementById('basic-1'), {
     processing: true,
     serverSide: true,
     ajax: {
@@ -1315,18 +1317,17 @@ const tablaInsumos = $('#basic-1').DataTable({
         }
     },
     columns: [
-        { data: 0 }, { data: 1 }, { data: 2 }, { data: 3 },
-        { data: 4 }, { data: 5 }, { data: 6 }, { data: null }
+        ...Array.from({length: 7}, (_, data) => ({data, render: $.fn.dataTable.render.text()})),
+        {data: null, searchable: false}
     ],
     columnDefs: [{
         targets: 7,
         orderable: false,
         render: function (data, type, row) {
             return `<button type="button" class="btn btn-primary btn-agregar-insumo"
-                        data-codigo-presentacion="${row[6]}">Agregar</button>`;
+                        data-codigo-presentacion="${escapeHtml(row[6])}">Agregar</button>`;
         }
-    }],
-    language: { url: "{% static 'assets/js/datatable/spanish.json' %}" }
+    }]
 });
 
 // Detectar cambios y refrescar tabla
@@ -1421,8 +1422,7 @@ $('#tabla-insumos-agregados').on('click', '.btn-eliminar', function () {
             if (response.success) {
                 // Aplicar efecto de desvanecido antes de eliminar
                 row.fadeOut(400, function () {
-                    $(this).remove();
-                    checkEmptyTable();
+                    insumosAgregados.row(this).remove().draw(false);
                     if (typeof tablaInsumos !== 'undefined' && tablaInsumos.ajax) {
                         tablaInsumos.ajax.reload(null, false);
                     }
@@ -1453,7 +1453,7 @@ $('#tabla-insumos-agregados').on('click', '.eliminar-servicio', function () {
         headers: { 'X-CSRFToken': csrftoken },
         success: function (response) {
             if (response.success) {
-                fila.fadeOut(300, function(){ $(this).remove(); });
+                fila.fadeOut(300, function () { insumosAgregados.row(this).remove().draw(false); });
             } else {
                 console.error(response.error);
                 btn.prop('disabled', false).text('Eliminar');
@@ -1623,27 +1623,19 @@ formServicio.on('submit', function(event) {
         }
         const row = `
             <tr data-id="${detalleId}">
-                <td>${insumo.cantidad}</td>
-                <td>${insumo.renglon}</td>
-                <td>${insumo.codigo_insumo}</td>
-                <td>${insumo.nombre}</td>
-                <td>${insumo.caracteristicas}</td>
+                <td>${escapeHtml(insumo.cantidad)}</td>
+                <td>${escapeHtml(insumo.renglon)}</td>
+                <td>${escapeHtml(insumo.codigo_insumo)}</td>
+                <td>${escapeHtml(insumo.nombre)}</td>
+                <td>${escapeHtml(insumo.caracteristicas)}</td>
                 <td>${caracteristicaHtml}</td>
-                <td>${insumo.nombre_presentacion}</td>
-                <td>${insumo.cantidad_unidad_presentacion}</td>
-                <td>${insumo.codigo_presentacion}</td>
+                <td>${escapeHtml(insumo.nombre_presentacion)}</td>
+                <td>${escapeHtml(insumo.cantidad_unidad_presentacion)}</td>
+                <td>${escapeHtml(insumo.codigo_presentacion)}</td>
                 <td><button class="btn btn-primary btn-eliminar" data-id="${detalleId}">Eliminar</button></td>
             </tr>`;
-        $('#tabla-insumos-agregados tbody').append(row);
-        initTooltips($('#tabla-insumos-agregados tbody').get(0));
-    }
-
-    function checkEmptyTable() {
-        if ($('#tabla-insumos-agregados tbody tr').length === 0) {
-            $('#tabla-insumos-agregados tbody').append(`
-                <tr><td colspan="10" class="text-center text-muted">No hay insumos agregados aún.</td></tr>
-            `);
-        }
+        insumosAgregados.row.add($(row)).draw(false);
+        initTooltips(tablaAgregados.tBodies[0]);
     }
 });
 </script>

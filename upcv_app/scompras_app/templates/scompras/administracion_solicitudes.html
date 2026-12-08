@@ -13,6 +13,7 @@
   <header class="admin-hero">
     <div class="admin-toolbar"><button type="button" id="admin-nav-toggle" class="btn btn-outline-primary btn-sm" aria-controls="sidebar-menu" aria-expanded="false"><span aria-hidden="true">☰</span> Menú</button><span class="admin-breadcrumb">Configuración <span aria-hidden="true">/</span> Compras</span></div>
     <div class="admin-hero-content"><div><span class="admin-eyebrow">CONTROL ADMINISTRATIVO</span><h3>Administración de Solicitudes de Compra</h3><p>Encuentra una solicitud, revisa sus datos y administra los cambios con trazabilidad.</p></div><span class="admin-access-badge">Acceso Administrador</span></div>
+    <a class="btn btn-outline-primary btn-sm mt-2" href="{% url 'scompras:exportar_solicitudes_excel' %}">Descargar todas las solicitudes en Excel</a>
   </header>
   <div class="card">
     <div class="card-header"><span class="admin-step">01</span><div><span class="admin-eyebrow">LOCALIZAR</span><h5>Buscar solicitud de compra</h5></div></div>
@@ -35,12 +36,23 @@
       <p id="historicos-aviso" class="small text-muted mt-2 mb-0"></p>
     </div>
   </div>
+  <section class="card" aria-labelledby="listado-solicitudes-titulo">
+    <div class="card-header"><h5 id="listado-solicitudes-titulo">Todas las solicitudes de compra</h5></div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-striped" data-solicitudes-listado="{% url 'scompras:administracion_solicitudes_listado' %}">
+          <thead><tr><th>Correlativo</th><th>Fecha</th><th>Solicitante</th><th>Ubicación</th><th>Estado</th><th>Justificación completa</th><th>Acción</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
   <div id="detalle-card" class="card d-none">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2"><div class="admin-section-title"><span class="admin-step">02</span><div><span class="admin-eyebrow">REVISAR Y EDITAR</span><h5>Detalle de solicitud</h5></div></div><button type="button" class="btn btn-primary" id="editar-solicitud">Editar fecha y estado</button></div>
     <div class="card-body">
       <h4 id="detalle-correlativo" class="text-primary text-break"></h4>
       <dl class="row mt-3" id="detalle-general"></dl>
-      <p id="detalle-descripcion" class="text-break"></p>
+      <h6>Justificación</h6><p id="detalle-descripcion" class="text-break compras-justificacion"></p>
       <p id="restriccion-estado" class="text-muted small"></p>
       <h6>Insumos solicitados</h6>
       <div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Código</th><th>Insumo / presentación</th><th>Cantidad</th><th>Características</th><th>Características especiales</th></tr></thead><tbody id="detalle-insumos"></tbody></table></div>
@@ -52,6 +64,11 @@
   <div id="historial-card" class="card d-none">
     <div class="card-header"><span class="admin-step">03</span><div><span class="admin-eyebrow">TRAZABILIDAD</span><h5>Historial de modificaciones</h5></div></div>
     <div class="card-body">
+      <form id="historial-busqueda" class="d-flex align-items-end flex-wrap gap-2 mb-2">
+        <div><label class="form-label" for="historial-q">Buscar en el historial</label>
+          <input id="historial-q" type="search" class="form-control form-control-sm" maxlength="200"></div>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Buscar</button>
+      </form>
       <p id="historial-status" role="status" aria-live="polite"></p>
       <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Fecha y hora</th><th>Administrador</th><th>Campo modificado</th><th>Valor anterior</th><th>Valor nuevo</th></tr></thead><tbody id="historial-rows"></tbody></table></div>
       <div class="d-flex gap-2 align-items-center"><button id="historial-anterior" type="button" class="btn btn-outline-primary btn-sm" disabled>Anterior</button><span id="historial-page"></span><button id="historial-siguiente" type="button" class="btn btn-outline-primary btn-sm" disabled>Siguiente</button><button id="historial-reintentar" type="button" class="btn btn-outline-primary btn-sm d-none">Reintentar historial</button></div>

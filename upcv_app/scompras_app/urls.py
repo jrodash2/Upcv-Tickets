@@ -1,6 +1,7 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
 from . import avisos, bloqueos_solicitudes, views, solicitud_admin
+from .exportar_solicitudes import exportar_solicitudes
 from django.urls import reverse_lazy
 
 
@@ -11,6 +12,7 @@ app_name = 'scompras'
 handler403 = 'scompras_app.views.acceso_denegado'  # Asegúrate que el nombre de tu app sea correcto
 
 urlpatterns = [
+    path("administracion-solicitudes/excel/", exportar_solicitudes, name="exportar_solicitudes_excel"),
     path('configuracion/bloqueos-solicitudes/', bloqueos_solicitudes.configurar, name='bloqueos_solicitudes'),
     path('configuracion/bloqueos-solicitudes/<int:pk>/excepciones/', bloqueos_solicitudes.editar_excepciones, name='bloqueo_solicitudes_excepciones'),
     path('configuracion/bloqueos-solicitudes/<int:pk>/cancelar/', bloqueos_solicitudes.cancelar, name='bloqueo_solicitudes_cancelar'),
@@ -24,6 +26,7 @@ urlpatterns = [
     path('avisos/administracion/<int:pk>/accion/', avisos.accion_admin, name='avisos_accion'),
     path('avisos/administracion/<int:pk>/lecturas/', avisos.lecturas, name='avisos_lecturas'),
     path('administracion-solicitudes/', solicitud_admin.pagina, name='administracion_solicitudes'),
+    path('administracion-solicitudes/listado/', solicitud_admin.listado, name='administracion_solicitudes_listado'),
     path('administracion-solicitudes/opciones/', solicitud_admin.opciones, name='administracion_solicitudes_opciones'),
     path('administracion-solicitudes/detalle/', solicitud_admin.detalle, name='administracion_solicitudes_detalle'),
     path('administracion-solicitudes/<int:pk>/actualizar/', solicitud_admin.actualizar, name='administracion_solicitudes_actualizar'),

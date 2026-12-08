@@ -9,6 +9,7 @@ from django.db import DatabaseError, transaction
 from django.db.models import Case, CharField, F, Func, Q, Value, When
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
@@ -165,6 +166,57 @@ def opciones(request):
 
 
 @protegido()
+def listado(request):
+    ordenes = (
+        ('codigo_correlativo',), ('fecha_solicitud',), ('usuario__first_name', 'usuario__last_name'),
+        ('seccion__departamento__nombre', 'seccion__nombre'), ('estado',), ('descripcion',),
+    )
+
+    def entero(parametro, defecto):
+        try:
+            return max(0, int(request.GET.get(parametro, defecto)))
+        except (TypeError, ValueError):
+            return defecto
+
+    inicio = entero('start', 0)
+    longitud = min(entero('length', 10) or 10, 100)
+    columna = entero('order[0][column]', len(ordenes))
+    prefijo = '-' if request.GET.get('order[0][dir]') == 'desc' else ''
+    orden = [prefijo + campo for campo in ordenes[columna]] if columna < len(ordenes) else ['-fecha_solicitud']
+    base = SolicitudCompra.objects.all()
+    total = base.count()
+    consulta = base
+    for palabra in request.GET.get('search[value]', '')[:350].split()[:16]:
+        filtro = (
+            Q(codigo_correlativo__icontains=palabra) | Q(descripcion__icontains=palabra)
+            | Q(usuario__username__icontains=palabra) | Q(usuario__first_name__icontains=palabra)
+            | Q(usuario__last_name__icontains=palabra) | Q(seccion__nombre__icontains=palabra)
+            | Q(seccion__departamento__nombre__icontains=palabra) | Q(estado__icontains=palabra)
+        )
+        if palabra.isascii() and palabra.isdecimal() and len(palabra) < 19:
+            filtro |= Q(pk=int(palabra))
+        if palabra.casefold() in ('anulada', 'anulado'):
+            filtro |= Q(estado='Rechazada')
+        consulta = consulta.filter(filtro)
+    filtrados_total = consulta.count()
+    inicio = min(inicio, filtrados_total)
+    registros = consulta.select_related('usuario', 'seccion__departamento').order_by(*orden, 'pk')
+    datos = [{
+        'id': solicitud.pk,
+        'correlativo': solicitud.codigo_correlativo or f'ID {solicitud.pk}',
+        'fecha': timezone.localtime(solicitud.fecha_solicitud).strftime('%d/%m/%Y %H:%M'),
+        'solicitante': solicitud.usuario.get_full_name() or solicitud.usuario.get_username(),
+        'ubicacion': f'{solicitud.seccion.departamento.nombre} / {solicitud.seccion.nombre}',
+        'estado': 'Anulada' if solicitud.estado == 'Rechazada' else solicitud.get_estado_display(),
+        'justificacion': solicitud.descripcion,
+        'url': reverse('scompras:detalle_solicitud', args=[solicitud.pk]),
+    } for solicitud in registros[inicio:inicio + longitud]]
+    return JsonResponse({
+        'draw': entero('draw', 0), 'recordsTotal': total, 'recordsFiltered': filtrados_total, 'data': datos,
+    })
+
+
+@protegido()
 def detalle(request):
     historico = request.GET.get('historico')
     if historico is not None:
@@ -192,8 +244,15 @@ def historial(request, pk):
     solicitud = SolicitudCompra.objects.filter(pk=pk).first()
     if solicitud is None:
         return error('Solicitud no encontrada.', 404, 'not_found')
+    historial = auditoria(solicitud).select_related('usuario').order_by('-fecha', '-pk')
+    for palabra in request.GET.get('q', '')[:200].split()[:10]:
+        historial = historial.filter(
+            Q(usuario__username__icontains=palabra) | Q(usuario__first_name__icontains=palabra)
+            | Q(usuario__last_name__icontains=palabra) | Q(estado_anterior__icontains=palabra)
+            | Q(estado_nuevo__icontains=palabra) | Q(observacion__icontains=palabra)
+        )
     try:
-        page = Paginator(auditoria(solicitud).select_related('usuario').order_by('-fecha', '-pk'), 10).page(request.GET.get('page', 1))
+        page = Paginator(historial, 10).page(request.GET.get('page', 1))
     except (EmptyPage, PageNotAnInteger, ValueError):
         return error('Página de historial no válida.')
     # El historial sólo expone entradas creadas por esta operación.

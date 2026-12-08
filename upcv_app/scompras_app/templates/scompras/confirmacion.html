@@ -120,10 +120,11 @@
 <script src="{% static 'assets/js/jquery.min.js' %}"></script>
 <script src="{% static 'assets/js/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'assets/js/datatable/datatables/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'scompras/tablas.js' %}"></script>
 
 <script>
   $(document).ready(function () {
-    const tablaInsumos = $('#basic-1').DataTable({
+    const tablaInsumos = window.tablasCompras.activar(document.getElementById('basic-1'), {
       processing: true,
       serverSide: true,
       ajax: {
@@ -134,18 +135,7 @@
           d.codigo_presentacion = $('#searchCodigoPresentacion').val();
         }
       },
-      columns: [
-        { data: 0 },
-        { data: 1 },
-        { data: 2 },
-        { data: 3 },
-        { data: 4 },
-        { data: 5 },
-        { data: 6 }
-      ],
-      language: {
-        url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json"
-      }
+      columns: Array.from({length: 7}, (_, data) => ({data, render: $.fn.dataTable.render.text()}))
     });
 
     // Filtros personalizados

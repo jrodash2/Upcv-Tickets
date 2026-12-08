@@ -19,7 +19,7 @@
           </div>
         {% endif %}
         <div class="table-responsive">
-          <table class="table align-middle">
+          <table data-tabla-compras class="table align-middle">
             <thead><tr><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Estado de lectura</th><th scope="col">Fecha de lectura</th></tr></thead>
             <tbody>
             {% for usuario in pagina %}
@@ -29,7 +29,6 @@
             </tbody>
           </table>
         </div>
-        {% include 'scompras/avisos/pagina.html' %}
       </div>
     </div>
   </div>

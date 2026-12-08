@@ -77,7 +77,7 @@ def panel(request):
 
     avisos = avisos.select_related('publicado_por').annotate(total_lecturas=Count('lecturas'))
     return render(request, 'scompras/avisos/panel.html', {
-        'resumen': resumen, 'pagina': pagina(request, avisos), 'busqueda': busqueda,
+        'resumen': resumen, 'pagina': avisos, 'busqueda': busqueda,
         'estado': estado, 'prioridad': prioridad, 'orden': orden,
         'estados': AvisoCompra.Estado.choices, 'prioridades': AvisoCompra.Prioridad.choices,
     })
@@ -170,7 +170,7 @@ def lecturas(request, pk):
             fecha_lectura=Subquery(registros.filter(usuario_id=OuterRef('pk')).values('fecha_lectura')[:1])
         ).order_by('first_name', 'last_name', 'username', 'pk')
     return render(request, 'scompras/avisos/lecturas.html', {
-        'aviso': aviso, 'pagina': pagina(request, usuarios), 'total': total,
+        'aviso': aviso, 'pagina': usuarios, 'total': total,
         'leidos': leidos, 'pendientes': total - leidos,
         'porcentaje': round(leidos * 100 / total, 1) if total else 0,
         'historicas': historicas, 'ver_historicas': ver_historicas,

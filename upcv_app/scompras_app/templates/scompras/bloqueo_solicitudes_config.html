@@ -34,7 +34,7 @@
       <div class="card-body">
         <h2 class="h5">Periodos registrados</h2>
         <div class="table-responsive">
-          <table class="table align-middle">
+          <table data-tabla-compras class="table align-middle">
             <thead><tr><th scope="col">Desde</th><th scope="col">Hasta</th><th scope="col">Aviso</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
             <tbody>
               {% for bloqueo in pagina %}
@@ -59,7 +59,6 @@
             </tbody>
           </table>
         </div>
-        {% include 'scompras/avisos/pagina.html' %}
       </div>
     </div>
   </div>
