@@ -913,6 +913,9 @@ class AvisoCompraQuerySet(models.QuerySet):
         )
         return self.order_by(prioridad, '-fecha_publicacion', '-pk')
 
+    def pendientes_para(self, usuario):
+        return self.vigentes().con_lectura(usuario).filter(leido=False)
+
     def con_lectura(self, usuario):
         return self.annotate(leido=models.Exists(
             AvisoCompraLectura.objects.filter(aviso_id=models.OuterRef('pk'), usuario=usuario)

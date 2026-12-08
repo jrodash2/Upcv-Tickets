@@ -21,7 +21,7 @@ def avisos_encabezado(context):
         'es_destinatario': GRUPO_DESTINATARIO in grupos,
     }
     if encabezado['es_destinatario']:
-        pendientes = AvisoCompra.objects.vigentes().con_lectura(request.user).filter(leido=False).count()
+        ids = list(AvisoCompra.objects.pendientes_para(request.user).order_by().values_list('pk', flat=True))
         inicio = request.session.pop(AVISOS_AL_INICIAR, False)
-        encabezado.update(pendientes=pendientes, mostrar_modal=inicio and pendientes > 0)
+        encabezado.update(pendientes=len(ids), ids_pendientes=ids, mostrar_modal=inicio and bool(ids))
     return encabezado

@@ -2,42 +2,36 @@
 {% load static %}
 
 {% block title %}Dashboard de Compras{% endblock %}
+{% block body_class %}compras-layout-compacto{% endblock %}
 
 {% block content %}
-<div class="page-body">
-  <div class="container-fluid">
-    <div class="page-title">
-      <div class="row align-items-center">
-        <div class="col-8">
-          <h2 class="mb-0">Resumen operativo</h2>
-          <p class="text-muted mb-0">Solo métricas de solicitudes de tu sección</p>
-        </div>
-        <div class="col-4 text-end">
-          <span class="badge bg-primary">{{ seccion.nombre }}</span>
-          {% if departamento %}
-          <span class="badge bg-light text-dark border ms-2">{{ departamento.nombre }}</span>
-          {% endif %}
-        </div>
+<div class="page-body compras-vista-compacta">
+  <div class="container-fluid py-2">
+    <div class="compras-cabecera">
+      <h1 class="h4">Resumen operativo</h1>
+      <div class="d-flex flex-wrap gap-1">
+        <span class="badge bg-primary">{{ seccion.nombre }}</span>
+        {% if departamento %}<span class="badge bg-light text-dark border">{{ departamento.nombre }}</span>{% endif %}
       </div>
     </div>
 
-    <div class="row g-3">
+    <div class="row g-2 align-items-start">
       <div class="col-md-4">
-        <div class="card shadow-sm h-100">
-          <div class="card-body">
-            <p class="text-muted mb-1">Total de solicitudes</p>
-            <h3 class="fw-bold">{{ total_solicitudes }}</h3>
-            <p class="mb-0 text-muted small">Incluye todos los estados de tu sección</p>
-          </div>
-        </div>
+        <dl class="compras-kpi mb-2">
+          <dt><i class="fa fa-file-text-o" aria-hidden="true"></i>Solicitudes de tu sección</dt>
+          <dd>{{ total_solicitudes }}</dd>
+        </dl>
+        {% if es_scompras %}
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'scompras:avisos_bandeja' %}">
+          <i class="fa fa-bell-o me-1" aria-hidden="true"></i> Ver avisos
+        </a>
+        {% endif %}
       </div>
       <div class="col-md-8">
-        <div class="card shadow-sm h-100">
-          <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Solicitudes por estado</h5>
-          </div>
+        <div class="card">
+          <div class="card-header bg-white border-0"><h2 class="h6 mb-0">Solicitudes por estado</h2></div>
           <div class="card-body">
-            <canvas id="chartEstados"></canvas>
+            <div class="compras-grafica"><canvas id="chartEstados" role="img" aria-label="Solicitudes por estado"></canvas></div>
           </div>
         </div>
       </div>
@@ -67,6 +61,7 @@
           }]
         },
         options: {
+          maintainAspectRatio: false,
           plugins: {
             legend: { position: 'bottom' }
           }

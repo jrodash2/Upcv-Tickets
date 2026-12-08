@@ -1,51 +1,52 @@
 {% extends 'scompras/base.html' %}
 {% block title %}Administración de Avisos de Compras{% endblock %}
+{% block body_class %}compras-layout-compacto{% endblock %}
 {% block content %}
-<div class="page-body">
-  <div class="container-fluid py-4">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+<div class="page-body compras-vista-compacta">
+  <div class="container-fluid py-2">
+    <div class="compras-cabecera">
       <h1 class="h4 mb-0">Administración de Avisos de Compras</h1>
-      <a class="btn btn-primary" href="{% url 'scompras:avisos_nuevo' %}"><i class="fa fa-plus me-1" aria-hidden="true"></i> Nuevo aviso</a>
+      <a class="btn btn-primary btn-sm" href="{% url 'scompras:avisos_nuevo' %}"><i class="fa fa-plus me-1" aria-hidden="true"></i> Nuevo aviso</a>
     </div>
-    <div class="row g-3 mb-3">
-      <div class="col-6 col-xl-3"><div class="card h-100 mb-0"><div class="card-body py-3"><div>Total de avisos</div><strong class="fs-3">{{ resumen.total }}</strong></div></div></div>
-      <div class="col-6 col-xl-3"><div class="card h-100 mb-0"><div class="card-body py-3"><div>Publicados y vigentes</div><strong class="fs-3">{{ resumen.vigentes }}</strong></div></div></div>
-      <div class="col-6 col-xl-3"><div class="card h-100 mb-0"><div class="card-body py-3"><div>Borradores</div><strong class="fs-3">{{ resumen.borradores }}</strong></div></div></div>
-      <div class="col-6 col-xl-3"><div class="card h-100 mb-0"><div class="card-body py-3"><div>Archivados</div><strong class="fs-3">{{ resumen.archivados }}</strong></div></div></div>
-    </div>
+    <dl class="compras-kpis">
+      <div class="compras-kpi"><dt><i class="fa fa-list" aria-hidden="true"></i>Total de avisos</dt><dd>{{ resumen.total }}</dd></div>
+      <div class="compras-kpi compras-kpi--vigente"><dt><i class="fa fa-bullhorn" aria-hidden="true"></i>Publicados y vigentes</dt><dd>{{ resumen.vigentes }}</dd></div>
+      <div class="compras-kpi compras-kpi--borrador"><dt><i class="fa fa-pencil" aria-hidden="true"></i>Borradores</dt><dd>{{ resumen.borradores }}</dd></div>
+      <div class="compras-kpi"><dt><i class="fa fa-archive" aria-hidden="true"></i>Archivados</dt><dd>{{ resumen.archivados }}</dd></div>
+    </dl>
     <div class="card">
       <div class="card-body">
-        <form class="row g-3 align-items-end mb-4" method="get">
+        <form class="row g-2 align-items-end compras-aviso-filtros" method="get">
           <div class="col-md">
             <label for="avisos-q" class="form-label">Buscar</label>
-            <input id="avisos-q" name="q" class="form-control" value="{{ busqueda }}" maxlength="200" type="search">
+            <input id="avisos-q" name="q" class="form-control form-control-sm" value="{{ busqueda }}" maxlength="200" type="search">
           </div>
           <div class="col-md">
             <label for="avisos-estado" class="form-label">Estado</label>
-            <select id="avisos-estado" name="estado" class="form-select">
+            <select id="avisos-estado" name="estado" class="form-select form-select-sm">
               <option value="">Todos los estados</option>
               {% for valor, etiqueta in estados %}<option value="{{ valor }}"{% if estado == valor %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
             </select>
           </div>
           <div class="col-md">
             <label for="avisos-prioridad" class="form-label">Prioridad</label>
-            <select id="avisos-prioridad" name="prioridad" class="form-select">
+            <select id="avisos-prioridad" name="prioridad" class="form-select form-select-sm">
               <option value="">Todas las prioridades</option>
               {% for valor, etiqueta in prioridades %}<option value="{{ valor }}"{% if prioridad == valor %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
             </select>
           </div>
           <div class="col-md">
             <label for="avisos-orden" class="form-label">Ordenar por</label>
-            <select id="avisos-orden" name="orden" class="form-select">
+            <select id="avisos-orden" name="orden" class="form-select form-select-sm">
               <option value="recientes">Más recientes</option>
               <option value="antiguos"{% if orden == 'antiguos' %} selected{% endif %}>Más antiguos</option>
               <option value="prioridad"{% if orden == 'prioridad' %} selected{% endif %}>Prioridad</option>
               <option value="titulo"{% if orden == 'titulo' %} selected{% endif %}>Título</option>
             </select>
           </div>
-          <div class="col-md-auto"><button type="submit" class="btn btn-outline-primary">Filtrar</button></div>
+          <div class="col-md-auto"><button type="submit" class="btn btn-outline-primary btn-sm">Filtrar</button></div>
         </form>
-        <div class="table-responsive">
+        <div class="table-responsive compras-aviso-tabla" role="region" aria-label="Listado de avisos" tabindex="0">
           <table class="table align-middle">
             <thead><tr><th scope="col">Título</th><th scope="col">Prioridad</th><th scope="col">Publicación</th><th scope="col">Expiración</th><th scope="col">Estado</th><th scope="col">Publicado por</th><th scope="col">Lecturas</th><th scope="col">Acciones</th></tr></thead>
             <tbody>

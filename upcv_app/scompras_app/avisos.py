@@ -72,6 +72,8 @@ def panel(request):
         avisos = avisos.order_by('titulo', 'pk')
     elif orden == 'antiguos':
         avisos = avisos.order_by('fecha_creacion', 'pk')
+    else:
+        avisos = avisos.order_by('-fecha_creacion', '-pk')
 
     avisos = avisos.select_related('publicado_por').annotate(total_lecturas=Count('lecturas'))
     return render(request, 'scompras/avisos/panel.html', {
@@ -183,7 +185,7 @@ def bandeja(request):
 
 
 def estado_pendientes(usuario):
-    pendientes = AvisoCompra.objects.vigentes().con_lectura(usuario).filter(leido=False)
+    pendientes = AvisoCompra.objects.pendientes_para(usuario)
     siguiente = pendientes.por_prioridad().select_related('publicado_por').first()
     return {
         'pendientes': pendientes.count() if siguiente else 0,
@@ -200,6 +202,9 @@ def estado_pendientes(usuario):
 @acceso_avisos(GRUPO_DESTINATARIO)
 @require_GET
 def pendientes(request):
+    if request.GET.get('resumen') == '1':
+        avisos = AvisoCompra.objects.pendientes_para(request.user).por_prioridad()
+        return JsonResponse({'avisos': list(avisos.values('id', 'titulo', 'prioridad'))})
     return JsonResponse(estado_pendientes(request.user))
 
 

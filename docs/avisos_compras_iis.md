@@ -7,6 +7,7 @@ El grupo **Administrador** administra avisos y consulta su seguimiento desde **A
 - **Guardar borrador** conserva el aviso para edición. **Publicar aviso** publica de inmediato si la fecha de publicación está vacía, o programa el aviso si se indica una fecha futura. La expiración es opcional y debe ser posterior a la publicación. Django interpreta las fechas en la zona horaria configurada.
 - La bandeja y el modal incluyen avisos publicados y activos desde su fecha de publicación hasta el instante de expiración. Las consultas determinan la vigencia sin tareas programadas. Primero aparecen los urgentes, después los importantes y finalmente los informativos. Dentro de cada prioridad aparecen primero los publicados más recientemente.
 - El inicio de sesión existente emite la señal `user_logged_in`. Compras usa una marca de sesión para abrir el modal Bootstrap en la primera página con un encabezado de Compras. Si se cierra, el aviso queda pendiente y puede consultarse desde la campana o aparecer de nuevo en el siguiente inicio de sesión. Una petición GET nunca crea una lectura.
+- Mientras la pestaña de Compras está visible, la campana consulta el resumen cada 15 segundos y también al volver a la pestaña. Un aviso que entra en vigencia genera una notificación dentro de la página con acceso al modal.
 - **Marcar como leído** hace un POST con CSRF. El servidor verifica la vigencia y registra una fila por aviso y usuario autenticado. En el modal, la respuesta actualiza el contador y carga el siguiente aviso. La bandeja también admite el POST de un formulario normal.
 - **Seguimiento de Lectura** calcula sus cifras sobre los miembros activos actuales de `scompras`. Las lecturas de personas que dejaron de pertenecer a ese conjunto se pueden consultar por separado. Para corregir un aviso publicado, crea un borrador a partir del aviso y publícalo como nuevo comunicado. Conserva o archiva el original según corresponda.
 
@@ -30,7 +31,7 @@ Todas las rutas, vistas, plantillas y activos nuevos están dentro de `upcv_app/
 | Método | Ruta desde el prefijo habitual `/scompras/` | Función |
 | --- | --- | --- |
 | GET | `avisos/` | Bandeja del destinatario. |
-| GET | `avisos/pendientes/` | Contador y primer aviso pendiente en JSON. |
+| GET | `avisos/pendientes/` | Contador y primer aviso pendiente en JSON. Con `?resumen=1` devuelve los identificadores, títulos y prioridades para actualizar las notificaciones. |
 | POST | `avisos/<pk>/leer/` | Confirma la lectura individual. |
 | GET | `avisos/administracion/` | Panel, estadísticas, búsqueda, filtros, orden y paginación. |
 | GET, POST | `avisos/administracion/nuevo/` | Crea un borrador o publica. |
@@ -62,13 +63,13 @@ python manage.py showmigrations scompras_app
 python manage.py check
 ```
 
-Si Compras usa un alias distinto de `default` en el servidor, añade `--database <alias>` a los comandos `showmigrations` y `migrate` para usar el alias que ya contiene las tablas de Compras. `collectstatic` recopila el nuevo `scompras/avisos/modal.js` en el directorio de archivos estáticos habitual del sitio.
+Si Compras usa un alias distinto de `default` en el servidor, añade `--database <alias>` a los comandos `showmigrations` y `migrate` para usar el alias que ya contiene las tablas de Compras. `collectstatic` recopila `scompras/avisos/modal.js` y `scompras/avisos/avisos.css` en el directorio de archivos estáticos habitual del sitio.
 
 4. Inicia el grupo de aplicaciones. Comprueba con cuentas de ensayo de los grupos `Administrador` y `scompras` el acceso al panel y al formulario. Publica un aviso de prueba en ensayo. Comprueba que el modal se abra al ingresar como destinatario, que el contador baje al confirmar y que la lectura aparezca en el seguimiento.
 
 ## Validación de desarrollo
 
 - La migración `0030` se generó con el historial habilitado. La configuración aislada de Compras pasa `check` y `makemigrations --check --dry-run`. Se verificaron el plan y el SQL, y se ejecutaron las operaciones reales de `0030` en PostgreSQL local, donde se comprobaron el índice y la restricción única.
-- Las pruebas funcionales aisladas de Compras usan una base PostgreSQL desechable creada a partir de los modelos actuales. Pasan las 13 pruebas nuevas. La suite aislada ejecuta 54 pruebas, de las cuales pasan 52. Los dos fallos de mensajes de reversión de transferencias ya estaban documentados.
-- La prueba en Chromium verificó el inicio de sesión y su redirección, el orden del modal, el registro por AJAX, el contador, cerrar y volver a ingresar, la bandeja, la publicación y el seguimiento.
+- Las pruebas funcionales aisladas de Compras usan una base PostgreSQL desechable creada a partir de los modelos actuales. Pasan las 14 pruebas de avisos. La suite aislada ejecuta 55 pruebas, de las cuales pasan 53. Los dos fallos de mensajes de reversión de transferencias ya estaban documentados.
+- La prueba en Chromium verificó el inicio de sesión y su redirección, el orden del modal, el registro por AJAX, el contador, cerrar y volver a ingresar, la bandeja, la publicación y el seguimiento. También se verificó la recepción de un aviso en una pestaña ya abierta y el panel compacto a 1366 × 768 y 390 × 844.
 - La comprobación del proyecto completo mantiene el aviso previo de namespace duplicado `empleados` (`urls.W005`). Las verificaciones se realizaron en Linux con PostgreSQL local. La comprobación del grupo de aplicaciones de IIS corresponde al entorno de ensayo de Windows.

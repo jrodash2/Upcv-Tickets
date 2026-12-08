@@ -135,6 +135,22 @@ class AvisosCompraTests(TestCase):
             'Urgente más reciente', 'Urgente anterior', 'Aviso importante', 'Aviso informativo',
         ])
 
+    def test_resumen_en_vivo_refleja_publicaciones_y_lecturas_personales(self):
+        aviso = self.publicar()
+        self.publicar(titulo='Programado', fecha_publicacion=timezone.now() + timedelta(hours=1))
+        url = self.url('avisos_pendientes')
+        self.client.force_login(self.destinatario)
+        def resumen():
+            return self.client.get(url, {'resumen': 1}).json()['avisos']
+
+        self.assertEqual(resumen(), [{'id': aviso.pk, 'titulo': aviso.titulo, 'prioridad': aviso.prioridad}])
+        nuevo = self.publicar(titulo='Nuevo urgente', prioridad=AvisoCompra.Prioridad.URGENTE)
+        self.assertEqual([item['id'] for item in resumen()], [nuevo.pk, aviso.pk])
+        self.client.post(self.url('avisos_leer', nuevo.pk))
+        self.assertEqual([item['id'] for item in resumen()], [aviso.pk])
+        self.client.force_login(self.otro)
+        self.assertEqual([item['id'] for item in resumen()], [nuevo.pk, aviso.pk])
+
     def test_login_existente_modal_una_vez_y_cerrar_sin_lectura(self):
         aviso = self.publicar()
         login = self.url('signin')
@@ -143,22 +159,22 @@ class AvisosCompraTests(TestCase):
         respuesta = self.client.post(login, credenciales)
         self.assertRedirects(respuesta, dashboard, fetch_redirect_response=False)
         respuesta = self.client.get(dashboard)
-        self.assertContains(respuesta, 'id="compras-avisos-modal"')
+        self.assertContains(respuesta, 'data-autoinicio="true"')
         self.assertEqual(respuesta.context['avisos']['pendientes'], 1)
         self.assertEqual(self.pendientes()['aviso']['titulo'], aviso.titulo)
         self.assertFalse(AvisoCompraLectura.objects.exists())
-        self.assertNotContains(self.client.get(dashboard), 'id="compras-avisos-modal"')
+        self.assertNotContains(self.client.get(dashboard), 'data-autoinicio="true"')
         self.assertContains(self.client.get(self.url('avisos_bandeja')), aviso.titulo)
         self.client.logout()
         self.client.post(login, credenciales)
-        self.assertContains(self.client.get(dashboard), 'id="compras-avisos-modal"')
+        self.assertContains(self.client.get(dashboard), 'data-autoinicio="true"')
 
     def test_login_destinatario_sin_seccion(self):
         self.publicar()
         self.client.force_login(self.otro)
         respuesta = self.client.get(self.url('dashboard_usuario'))
         self.assertContains(respuesta, 'No tienes asignada ninguna sección.')
-        self.assertContains(respuesta, 'id="compras-avisos-modal"')
+        self.assertContains(respuesta, 'data-autoinicio="true"')
 
     def test_lectura_individual_idempotente_y_siguiente_aviso(self):
         primero = self.publicar(prioridad=AvisoCompra.Prioridad.URGENTE)
