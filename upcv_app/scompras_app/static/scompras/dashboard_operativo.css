@@ -1,0 +1,171 @@
+.compras-operativo {
+  --operativo-fondo: #fff;
+  --operativo-texto: #1d304a;
+  --operativo-secundario: #52647b;
+  --operativo-borde: #dce5ef;
+  --operativo-pista: #eaf0f7;
+  --operativo-acento: #365dc2;
+  color: var(--operativo-texto);
+  padding: 1rem 0 1.5rem;
+}
+
+.dark-only .compras-operativo {
+  --operativo-fondo: #222b3e;
+  --operativo-texto: #ecf2ff;
+  --operativo-secundario: #bac8dc;
+  --operativo-borde: #394760;
+  --operativo-pista: #37445b;
+  --operativo-acento: #87a6ff;
+}
+
+.compras-operativo__encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.25rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.compras-operativo__encabezado h1 {
+  color: var(--operativo-texto);
+  font-size: clamp(1.3rem, 1.1rem + .6vw, 1.8rem);
+  margin: 0 0 .25rem;
+}
+
+.compras-operativo__encabezado p,
+.compras-operativo__vacio {
+  color: var(--operativo-secundario);
+  margin: 0;
+}
+
+.compras-operativo__indicadores,
+.compras-operativo__graficas {
+  display: grid;
+  gap: .75rem;
+}
+
+.compras-operativo__indicadores {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 .75rem;
+}
+
+.compras-operativo__indicador,
+.compras-operativo__panel {
+  min-width: 0;
+  padding: .85rem 1rem;
+  background: var(--operativo-fondo);
+  border: 1px solid var(--operativo-borde);
+  border-radius: .75rem;
+}
+
+.compras-operativo__indicador--total {
+  grid-column: 1 / -1;
+  background: #21396a;
+  border-color: #21396a;
+  color: #fff;
+}
+
+.compras-operativo__indicador dt {
+  color: var(--operativo-secundario);
+  font-size: .84rem;
+  font-weight: 600;
+}
+
+.compras-operativo__indicador--total dt {
+  color: #dce8ff;
+}
+
+.compras-operativo__indicador dd {
+  margin: .2rem 0 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.compras-operativo__panel h2 {
+  margin: 0 0 .75rem;
+  color: var(--operativo-texto);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.compras-operativo__periodos,
+.compras-operativo__estados {
+  display: grid;
+  gap: .6rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.compras-operativo__periodos {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.compras-operativo__periodo,
+.compras-operativo__estado {
+  display: grid;
+  align-items: center;
+  column-gap: .65rem;
+  font-size: .85rem;
+}
+
+.compras-operativo__periodo {
+  grid-template-columns: 2.75rem minmax(0, 1fr) 3rem;
+}
+
+.compras-operativo__estado {
+  grid-template-columns: 1fr auto;
+  row-gap: .25rem;
+}
+
+.compras-operativo__periodo strong,
+.compras-operativo__estado strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.compras-operativo__pista {
+  display: block;
+  height: .45rem;
+  background: var(--operativo-pista);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.compras-operativo__estado .compras-operativo__pista {
+  grid-column: 1 / -1;
+}
+
+.compras-operativo__barra {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--operativo-acento);
+}
+
+.compras-operativo__estado--finalizada {
+  --operativo-acento: #17916b;
+}
+
+.compras-operativo__estado--anulada {
+  --operativo-acento: #c05261;
+}
+
+@media (min-width: 768px) {
+  .compras-operativo__indicadores {
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .compras-operativo__indicador--total {
+    grid-column: auto;
+  }
+
+  .compras-operativo__graficas {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}

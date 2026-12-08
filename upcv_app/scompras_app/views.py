@@ -2944,17 +2944,40 @@ def dashboard_scompras(request):
         messages.warning(request, 'No tienes una sección asignada, no es posible calcular tus métricas.')
         return render(request, 'scompras/sin_seccion.html', {'mensaje': 'No tienes asignada ninguna sección.'})
 
-    solicitudes_qs = SolicitudCompra.objects.filter(seccion=asignacion.seccion)
-    total_solicitudes = solicitudes_qs.count()
-    solicitudes_estado = list(
-        solicitudes_qs.values('estado').annotate(total=Count('id')).order_by('estado')
+    solicitudes = SolicitudCompra.objects.filter(seccion=asignacion.seccion)
+    solicitudes_anio = list(
+        solicitudes.annotate(anio=ExtractYear('fecha_solicitud'))
+        .values('anio').annotate(total=Count('pk')).order_by('-anio')
     )
+    totales_estado = dict(
+        solicitudes.values('estado').annotate(total=Count('pk')).values_list('estado', 'total')
+    )
+    anio_actual = timezone.localdate().year
+
+    total_finalizadas = totales_estado.get('Finalizada', 0)
+    estados = [
+        {'nombre': nombre, 'total': totales_estado.pop(estado, 0), 'clase': clase}
+        for estado, nombre, clase in (
+            ('Creada', 'Creadas', 'creada'),
+            ('Finalizada', 'Finalizadas', 'finalizada'),
+            ('Rechazada', 'Anuladas', 'anulada'),
+        )
+    ]
+    if totales_estado:
+        estados.append({'nombre': 'Otros estados', 'total': sum(totales_estado.values()), 'clase': 'otros'})
 
     context = {
         'seccion': asignacion.seccion,
         'departamento': asignacion.departamento,
-        'total_solicitudes': total_solicitudes,
-        'solicitudes_estado_json': json.dumps(solicitudes_estado),
+        'total_solicitudes': sum(periodo['total'] for periodo in solicitudes_anio),
+        'anio_actual': anio_actual,
+        'total_anio_actual': next(
+            (periodo['total'] for periodo in solicitudes_anio if periodo['anio'] == anio_actual), 0
+        ),
+        'total_finalizadas': total_finalizadas,
+        'solicitudes_anio': solicitudes_anio,
+        'maximo_anual': max((periodo['total'] for periodo in solicitudes_anio), default=0),
+        'solicitudes_estado': estados,
     }
 
     return render(request, 'scompras/dashboard_scompras.html', context)
